@@ -1,0 +1,234 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { delay, http, HttpResponse } from 'msw'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+import { AppProviders } from '@/app/providers'
+import { getApiBaseUrl } from '@/shared/api/http-client'
+import { createAppQueryClient } from '@/shared/api/query-client'
+import { setToken } from '@/shared/api/token-storage'
+import { mswServer } from '@/test/msw'
+import { DashboardPage } from './dashboard-page'
+
+const API_URL = getApiBaseUrl()
+const normalizer = (text: string) => text.replace(/\u00a0/g, ' ').trim()
+
+const ANA_USER = {
+  id: 1,
+  name: 'Ana Souza',
+  email: 'ana@dudupay.test',
+  document: '52998224725',
+  type: 'common' as const,
+}
+
+const MERCHANT_USER = {
+  id: 4,
+  name: 'Padaria do Zé',
+  email: 'padaria@dudupay.test',
+  document: '11222333000181',
+  type: 'merchant' as const,
+}
+
+function renderDashboard(
+  initialEntry: string | { pathname: string; state?: unknown } = '/',
+) {
+  const queryClient = createAppQueryClient({ retry: false })
+  return render(
+    <AppProviders queryClient={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <DashboardPage />
+      </MemoryRouter>
+    </AppProviders>,
+  )
+}
+
+describe('DashboardPage', () => {
+  it('exibe saldo disponível, resumo do mês (recebido com + e enviado com −) e últimas movimentações incluindo welcome_credit', async () => {
+    setToken('mock-token-1')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
+      http.get(`${API_URL}/wallets/me`, () =>
+        HttpResponse.json({ userId: 1, balance: 1500.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 35.9, received: 320.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, ({ request }) => {
+        const url = new URL(request.url)
+        expect(url.searchParams.get('limit')).toBe('5')
+        return HttpResponse.json([
+          {
+            id: 8,
+            kind: 'received',
+            value: 120.0,
+            counterparty: { id: 3, name: 'Carla Dias' },
+            createdAt: '2026-11-04T18:45:00.000Z',
+          },
+          {
+            id: 5,
+            kind: 'sent',
+            value: 35.9,
+            counterparty: { id: 4, name: 'Padaria do Zé' },
+            createdAt: '2026-11-03T09:15:00.000Z',
+          },
+          {
+            id: 1,
+            kind: 'welcome_credit',
+            value: 1000.0,
+            counterparty: null,
+            createdAt: '2026-11-01T10:00:00.000Z',
+          },
+        ])
+      }),
+    )
+
+    renderDashboard()
+
+    expect(
+      await screen.findByText('R$ 1.500,00', { normalizer }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/novembro de 2026/i)).toBeInTheDocument()
+    expect(screen.getByText('+ R$ 320,00', { normalizer })).toBeInTheDocument()
+    expect(
+      screen.getAllByText('− R$ 35,90', { normalizer }).length,
+    ).toBeGreaterThanOrEqual(1)
+
+    const list = screen.getByRole('list', { name: 'Últimas movimentações' })
+
+    const receivedItem = within(list).getByRole('listitem', {
+      name: /Carla Dias/,
+    })
+    expect(within(receivedItem).getByText('Recebido')).toBeInTheDocument()
+    expect(receivedItem.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    expect(
+      within(receivedItem).getByText('+ R$ 120,00', { normalizer }),
+    ).toBeInTheDocument()
+
+    const sentItem = within(list).getByRole('listitem', {
+      name: /Padaria do Zé/,
+    })
+    expect(within(sentItem).getByText('Enviado')).toBeInTheDocument()
+    expect(sentItem.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      within(sentItem).getByText('− R$ 35,90', { normalizer }),
+    ).toBeInTheDocument()
+
+    const welcomeItem = within(list).getByRole('listitem', {
+      name: /Crédito de boas-vindas/,
+    })
+    expect(within(welcomeItem).getByText('Boas-vindas')).toBeInTheDocument()
+    expect(
+      within(welcomeItem).getByText('+ R$ 1.000,00', { normalizer }),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('link', { name: 'Nova transferência' }),
+    ).toHaveAttribute('href', '/transferir')
+  })
+
+  it('permite ocultar e revelar o saldo pelo botão acessível e esconde o atalho Transferir para lojistas', async () => {
+    const user = userEvent.setup()
+    setToken('mock-token-4')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(MERCHANT_USER)),
+      http.get(`${API_URL}/wallets/me`, () =>
+        HttpResponse.json({ userId: 4, balance: 3500.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 0.0, received: 35.9 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, () => HttpResponse.json([])),
+    )
+
+    renderDashboard()
+
+    expect(
+      await screen.findByText('R$ 3.500,00', { normalizer }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Nova transferência' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ocultar saldo' }))
+    expect(
+      screen.queryByText('R$ 3.500,00', { normalizer }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar saldo' }))
+    expect(screen.getByText('R$ 3.500,00', { normalizer })).toBeInTheDocument()
+  })
+
+  it('exibe estado de carregando e estado vazio quando não há movimentações', async () => {
+    setToken('mock-token-5')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(MERCHANT_USER)),
+      http.get(`${API_URL}/wallets/me`, async () => {
+        await delay(50)
+        return HttpResponse.json({ userId: 5, balance: 0.0 })
+      }),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 0.0, received: 0.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, () => HttpResponse.json([])),
+    )
+
+    renderDashboard()
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Carregando dados da conta…',
+    )
+
+    expect(
+      await screen.findByText('Nenhuma movimentação registrada até o momento.'),
+    ).toBeInTheDocument()
+  })
+
+  it('exibe estado de erro com botão Tentar novamente quando a API falha e recarrega com sucesso', async () => {
+    const user = userEvent.setup()
+    let shouldFail = true
+
+    setToken('mock-token-1')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
+      http.get(`${API_URL}/wallets/me`, () => {
+        if (shouldFail) {
+          return HttpResponse.json(
+            {
+              type: 'https://dudupay.local/errors/internal_error',
+              title: 'Erro interno',
+              status: 500,
+              detail: 'Não foi possível consultar a carteira.',
+              code: 'internal_error',
+            },
+            {
+              status: 500,
+              headers: { 'Content-Type': 'application/problem+json' },
+            },
+          )
+        }
+        return HttpResponse.json({ userId: 1, balance: 1500.0 })
+      }),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 0.0, received: 200.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, () => HttpResponse.json([])),
+    )
+
+    renderDashboard()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Não foi possível carregar os dados')
+
+    shouldFail = false
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('R$ 1.500,00', { normalizer }),
+      ).toBeInTheDocument()
+    })
+  })
+})

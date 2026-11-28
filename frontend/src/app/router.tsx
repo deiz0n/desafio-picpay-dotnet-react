@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
-import { ThemeToggle } from '@/components/theme/theme-toggle'
+import { AppHeader } from '@/app/app-header'
 import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
 import {
@@ -16,7 +16,7 @@ import {
   RequireGuest,
 } from '@/features/auth/route-guards'
 import { WelcomeBonusDialog } from '@/features/auth/welcome-bonus-dialog'
-import { Showcase } from '@/features/showcase/showcase'
+import { DashboardPage } from '@/features/dashboard/dashboard-page'
 
 interface HomeLocationState {
   notice?: string
@@ -26,18 +26,15 @@ interface HomeLocationState {
 function AppShell() {
   return (
     <div className="min-h-svh">
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-        <h1 className="text-xl font-semibold text-brand">DuduPay</h1>
-        <ThemeToggle />
-      </header>
-      <main className="mx-auto max-w-3xl px-4 pb-8">
+      <AppHeader />
+      <main className="mx-auto max-w-3xl px-4 py-6">
         <Outlet />
       </main>
     </div>
   )
 }
 
-function DashboardPlaceholder() {
+function HomePage() {
   const location = useLocation()
   const navigate = useNavigate()
   const state = (location.state as HomeLocationState | null) ?? null
@@ -67,7 +64,7 @@ function DashboardPlaceholder() {
           {state.notice}
         </p>
       ) : null}
-      <Showcase />
+      <DashboardPage />
     </div>
   )
 }
@@ -93,7 +90,7 @@ export function AppRoutes() {
         </Route>
 
         <Route element={<RequireAuth />}>
-          <Route path="/" element={<DashboardPlaceholder />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/perfil" element={<PlaceholderPage title="Perfil" />} />
           <Route element={<RequireCommonUser />}>
             <Route

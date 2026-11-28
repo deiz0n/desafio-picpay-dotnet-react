@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { dashboardHandlers } from '@/test/dashboard-handlers'
 import { getApiBaseUrl, httpClient } from '@/shared/api/http-client'
 import { createAppQueryClient } from '@/shared/api/query-client'
 import { getToken, setToken } from '@/shared/api/token-storage'
@@ -53,6 +54,7 @@ function renderAt(initialEntry: string) {
 }
 
 describe('router e guardas de rota', () => {
+  beforeEach(() => mswServer.use(...dashboardHandlers))
   it('redireciona rota protegida sem sessão para /login preservando a rota de origem', async () => {
     renderAt('/perfil')
 
@@ -116,9 +118,17 @@ describe('router e guardas de rota', () => {
     expect(screen.getByTestId('state-notice')).toHaveTextContent(
       'Lojistas só podem receber transferências.',
     )
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Lojistas só podem receber transferências.',
-    )
+    expect(
+      screen.getByText('Lojistas só podem receber transferências.', {
+        selector: '[role="status"]',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText('Crédito de boas-vindas'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Nova transferência' }),
+    ).not.toBeInTheDocument()
 
     unmount()
 

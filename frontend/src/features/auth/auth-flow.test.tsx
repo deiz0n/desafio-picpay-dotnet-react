@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { dashboardHandlers } from '@/test/dashboard-handlers'
 import { AppProviders } from '@/app/providers'
 import { AppRoutes } from '@/app/router'
 import { getApiBaseUrl } from '@/shared/api/http-client'
@@ -22,6 +23,7 @@ const CREATED_USER = {
 }
 
 describe('fluxo integrado cadastro -> login -> bônus inicial na página inicial', () => {
+  beforeEach(() => mswServer.use(...dashboardHandlers))
   it('cadastra, faz login com e-mail pré-preenchido, exibe o overlay de R$ 1.000,00 na página inicial e fecha ao clicar no botão', async () => {
     const user = userEvent.setup()
 
@@ -73,6 +75,9 @@ describe('fluxo integrado cadastro -> login -> bônus inicial na página inicial
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
+    expect(
+      await screen.findByText('Crédito de boas-vindas'),
+    ).toBeInTheDocument()
   })
 
   it('permite fechar o overlay do bônus inicial com a tecla Escape e não exibe o overlay em logins normais', async () => {

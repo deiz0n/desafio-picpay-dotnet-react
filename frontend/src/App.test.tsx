@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { getApiBaseUrl } from '@/shared/api/http-client'
 import { setToken } from '@/shared/api/token-storage'
 import { mswServer } from '@/test/msw'
+import { dashboardHandlers } from '@/test/dashboard-handlers'
 import App from './App'
 
 const API_URL = getApiBaseUrl()
@@ -25,10 +26,11 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('mostra o conteúdo da vitrine na rota inicial quando há sessão válida', async () => {
+  it('mostra o dashboard real e navegação autenticada na rota inicial', async () => {
     window.history.pushState({}, '', '/')
     setToken('mock-token-1')
     mswServer.use(
+      ...dashboardHandlers,
       http.get(`${API_URL}/users/me`, () =>
         HttpResponse.json({
           id: 1,
@@ -43,7 +45,14 @@ describe('App', () => {
     render(<App />)
 
     await waitFor(() => {
-      expect(screen.getByLabelText('E-mail')).toBeInTheDocument()
+      expect(screen.getByText('Crédito de boas-vindas')).toBeInTheDocument()
     })
+    expect(
+      screen.getByRole('navigation', { name: 'Principal' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Nova transferência' }),
+    ).toHaveAttribute('href', '/transferir')
+    expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
   })
 })

@@ -62,7 +62,7 @@ Exceção de convenção: na linha de planejamento, a coluna **Spec** aponta par
 | F2 — Mock da API (json-server + wrapper com as regras e o seed) | ✅ | [03](specs/03-mock-api.md) | [0012](adr/0012-mock-da-api-com-json-server-e-wrapper.md) |
 | F3 — Dados e sessão (cliente HTTP, TanStack Query, rotas protegidas) | ✅ | [04](specs/04-dados-e-sessao.md) | [0008](adr/0008-spa-react-vite-typescript-com-react-router.md), [0011](adr/0011-estado-de-servidor-com-tanstack-query.md), [0013](adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md) |
 | F4 — Login e cadastro | ✅ | [05](specs/05-login-e-cadastro.md) | [0010](adr/0010-formularios-com-react-hook-form-e-zod.md) |
-| F5 — Layout e dashboard | ⏳ | — | — |
+| F5 — Layout e dashboard | ✅ | [06](specs/06-layout-e-dashboard.md) | [0008](adr/0008-spa-react-vite-typescript-com-react-router.md), [0009](adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md), [0011](adr/0011-estado-de-servidor-com-tanstack-query.md), [0013](adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md) |
 | F6 — Transferência | ⏳ | — | — |
 | F7 — Perfil editável | ⏳ | — | — |
 | F8 — Drawer de notificações (polling) | ⏳ | — | [0014](adr/0014-notificacoes-persistidas-com-polling.md) |

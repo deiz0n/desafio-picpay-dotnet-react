@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/04-dados-e-sessao` · (PR pendente)
+- **Branch / PR:** `feat/04-dados-e-sessao` · [#7](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/7)
 - **Item do roadmap:** F3 — Dados e sessão (cliente HTTP, TanStack Query, rotas protegidas)
 - **ADRs:** [0008 — SPA React + Vite + TypeScript com react-router-dom](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0011 — Estado de servidor com TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front com Vitest, Testing Library e MSW](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md)
 
@@ -89,4 +89,4 @@ Nenhum. Estado local em `localStorage` (`dudupay-token`).
 
 ## Histórico
 
-- 2026-11-28: entregue via `/goal` (PR pendente).
+- 2026-11-28: entregue via `/goal` ([#7](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/7)).

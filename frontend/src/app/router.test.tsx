@@ -87,7 +87,15 @@ describe('router e guardas de rota', () => {
       http.get(`${API_URL}/users/me`, () => HttpResponse.json(COMMON_USER)),
     )
 
-    renderAt('/login')
+    const { unmount } = renderAt('/login')
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pathname').textContent).toBe('/')
+    })
+
+    unmount()
+
+    renderAt('/cadastro')
 
     await waitFor(() => {
       expect(screen.getByTestId('pathname').textContent).toBe('/')

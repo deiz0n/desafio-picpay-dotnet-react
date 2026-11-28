@@ -147,7 +147,7 @@ describe('http-client', () => {
       await expect(
         httpClient.post(
           '/auth/login',
-          { email: 'ana@dudupay.test', password: 'errada' },
+          { email: 'ana@dudupay.test' },
           { auth: false },
         ),
       ).rejects.toMatchObject({

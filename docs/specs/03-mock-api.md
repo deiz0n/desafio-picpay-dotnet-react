@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/03-mock-api` · (PR pendente)
+- **Branch / PR:** `feat/03-mock-api` · [#6](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/6)
 - **Item do roadmap:** F2 — Mock da API (json-server + wrapper com as regras e o seed)
 - **ADRs:** [0012 — Mock da API com json-server e wrapper](../adr/0012-mock-da-api-com-json-server-e-wrapper.md) · [0013 — Testes do front com Vitest](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md) · [0014 — Notificações persistidas com polling](../adr/0014-notificacoes-persistidas-com-polling.md) · [0016 — Sem tipo Administrador](../adr/0016-sem-tipo-de-usuario-administrador.md) · [0017 — Dinheiro em decimal e NUMERIC](../adr/0017-dinheiro-em-decimal-e-numeric.md)
 
@@ -93,4 +93,4 @@ Não há migration SQL nesta entrega. O estado do mock persiste em `frontend/moc
 
 ## Histórico
 
-- 2026-11-28: entregue via `/goal` (PR pendente).
+- 2026-11-28: entregue via `/goal` ([#6](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/6)).

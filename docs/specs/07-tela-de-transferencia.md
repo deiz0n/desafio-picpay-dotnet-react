@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/07-tela-de-transferencia` · PR pendente
+- **Branch / PR:** `feat/07-tela-de-transferencia` · [#10](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/10)
 - **Item do roadmap:** F6 — Transferência
 - **ADRs:** [0008 — SPA e rotas](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0009 — Identidade visual](../adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) · [0010 — Formulários](../adr/0010-formularios-com-react-hook-form-e-zod.md) · [0011 — TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md) · [0017 — Precisão monetária](../adr/0017-dinheiro-em-decimal-e-numeric.md)
 
@@ -139,4 +139,4 @@ Nenhuma migration ou alteração no backend/mock. A persistência e as regras da
 
 ## Histórico
 
-- 2026-11-28: implementação e verificação concluídas via `/goal`; publicação do PR pendente. O teste integrado revelou que manter cache fresco em resultado incerto ocultava uma operação potencialmente concluída; a invalidação passou a cobrir esse caso sem repetir o envio.
+- 2026-11-28: entregue via `/goal` ([#10](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/10)). O teste integrado revelou que manter cache fresco em resultado incerto ocultava uma operação potencialmente concluída; a invalidação passou a cobrir esse caso sem repetir o envio.

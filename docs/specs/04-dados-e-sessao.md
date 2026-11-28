@@ -90,4 +90,4 @@ Nenhum. Estado local em `localStorage` (`dudupay-token`).
 ## Histórico
 
 - 2026-11-28: entregue via `/goal` ([#7](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/7)).
-- 2026-11-28: a [F6 (SPEC 07)](07-tela-de-transferencia.md) corrigiu a preservação de cancelamento pelo estado do `AbortSignal`. O teste da busca de destinatário demonstrou um cancelamento que não era reconhecido apenas por `instanceof DOMException`; o erro original agora é propagado. PR da F6 pendente.
+- 2026-11-28: a [F6 (SPEC 07)](07-tela-de-transferencia.md) corrigiu a preservação de cancelamento pelo estado do `AbortSignal`. O teste da busca de destinatário demonstrou um cancelamento que não era reconhecido apenas por `instanceof DOMException`; o erro original agora é propagado ([#10](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/10)).

@@ -597,12 +597,10 @@ async function handlePatchCurrentUser(
     }
   }
 
-  const hasPassword =
-    body.password !== undefined &&
-    !(typeof body.password === 'string' && body.password.length === 0)
+  const hasPassword = body.password !== undefined
   let nextPassword = currentUser.password
 
-  if (body.password !== undefined) {
+  if (hasPassword) {
     if (typeof body.password !== 'string') {
       errors.push({
         field: 'password',
@@ -858,27 +856,10 @@ async function handleTransfer(
   }
 
   let payerWallet = db.data.wallets.find((w) => w.userId === payerUser.id)
-  if (!payerWallet) {
-    payerWallet = {
-      id: nextId(db.data.wallets),
-      userId: payerUser.id,
-      balance: 0.0,
-    }
-    db.data.wallets.push(payerWallet)
-  }
-
   let payeeWallet = db.data.wallets.find((w) => w.userId === payeeUser.id)
-  if (!payeeWallet) {
-    payeeWallet = {
-      id: nextId(db.data.wallets),
-      userId: payeeUser.id,
-      balance: 0.0,
-    }
-    db.data.wallets.push(payeeWallet)
-  }
 
   const valueCents = reaisToCents(rawValue)
-  const payerBalanceCents = reaisToCents(payerWallet.balance)
+  const payerBalanceCents = reaisToCents(payerWallet?.balance ?? 0.0)
   if (payerBalanceCents < valueCents) {
     sendProblem(
       res,
@@ -920,6 +901,24 @@ async function handleTransfer(
       'O serviço autorizador externo está temporariamente indisponível.',
     )
     return
+  }
+
+  if (!payerWallet) {
+    payerWallet = {
+      id: nextId(db.data.wallets),
+      userId: payerUser.id,
+      balance: 0.0,
+    }
+    db.data.wallets.push(payerWallet)
+  }
+
+  if (!payeeWallet) {
+    payeeWallet = {
+      id: nextId(db.data.wallets),
+      userId: payeeUser.id,
+      balance: 0.0,
+    }
+    db.data.wallets.push(payeeWallet)
   }
 
   const normalizedValue = valueCents / 100

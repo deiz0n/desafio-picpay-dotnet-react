@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -72,7 +73,7 @@ export function DashboardPage() {
             Resumo de {formatMonthYear(summary.data.month)}
           </h2>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-6">
+        <CardContent className="flex flex-wrap gap-6 tabular-nums">
           <p>
             Recebido:{' '}
             <span className="text-success">
@@ -96,6 +97,7 @@ export function DashboardPage() {
             >
               {transactions.data.map((transaction) => {
                 const incoming = transaction.kind !== 'sent'
+                const DirectionIcon = incoming ? ArrowDownLeft : ArrowUpRight
                 const name =
                   transaction.kind === 'welcome_credit'
                     ? 'Crédito de boas-vindas'
@@ -114,6 +116,14 @@ export function DashboardPage() {
                   >
                     <div>
                       <p>
+                        <DirectionIcon
+                          aria-hidden="true"
+                          className={
+                            incoming
+                              ? 'mr-2 inline size-4 text-success'
+                              : 'mr-2 inline size-4'
+                          }
+                        />
                         {name}{' '}
                         <Badge variant={incoming ? 'success' : 'secondary'}>
                           {label}

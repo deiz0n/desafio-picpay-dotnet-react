@@ -99,6 +99,10 @@ describe('DashboardPage', () => {
       name: /Carla Dias/,
     })
     expect(within(receivedItem).getByText('Recebido')).toBeInTheDocument()
+    expect(receivedItem.querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
     expect(
       within(receivedItem).getByText('+ R$ 120,00', { normalizer }),
     ).toBeInTheDocument()
@@ -107,6 +111,7 @@ describe('DashboardPage', () => {
       name: /Padaria do Zé/,
     })
     expect(within(sentItem).getByText('Enviado')).toBeInTheDocument()
+    expect(sentItem.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
     expect(
       within(sentItem).getByText('− R$ 35,90', { normalizer }),
     ).toBeInTheDocument()

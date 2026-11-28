@@ -40,9 +40,11 @@ SPA em React + Vite + TypeScript, em [`frontend/`](frontend/). Requer Node 22.12
 ```bash
 cd frontend
 npm install
-npm run dev      # servidor de desenvolvimento
-npm test         # testes (Vitest)
-npm run build    # typecheck + build de produção
+npm run mock       # servidor mock da API em http://localhost:3000
+npm run mock:reset # restaura o seed inicial do mock (frontend/mock/db.json)
+npm run dev        # servidor de desenvolvimento
+npm test           # testes (Vitest)
+npm run build      # typecheck + build de produção
 ```
 
 Lint, formatação e demais comandos: seção **Comandos** do [`AGENTS.md`](AGENTS.md). Por enquanto a tela inicial é uma vitrine dos componentes e dos temas claro e escuro; as telas reais chegam nas próximas fatias do [roadmap](docs/roadmap.md).

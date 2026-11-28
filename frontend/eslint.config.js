@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['vite.config.ts'],
+    files: ['vite.config.ts', 'mock/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 ])

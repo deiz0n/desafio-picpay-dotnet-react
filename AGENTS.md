@@ -71,11 +71,13 @@ Skill: [`.agents/skills/goal/SKILL.md`](.agents/skills/goal/SKILL.md). Também p
 
 ### Front-end (`frontend/`, rode dentro da pasta)
 
-> Node ≥ 22.12 ou ≥ 24 (`frontend/.nvmrc` = 24). Instalação: `npm install` (as versões são exatas, `save-exact`). O mock da API (`npm run mock`) chega na fatia F2.
+> Node ≥ 22.12 ou ≥ 24 (`frontend/.nvmrc` = 24). Instalação: `npm install` (as versões são exatas, `save-exact`).
 
 | Ação | Comando |
 | --- | --- |
 | Rodar em desenvolvimento | `npm run dev` |
+| Servidor mock da API (`http://localhost:3000`) | `npm run mock` |
+| Restaurar seed do mock (`frontend/mock/db.json`) | `npm run mock:reset` |
 | Testes (todos) | `npm test` (Vitest) |
 | Testes filtrados | `npm test -- <trecho do arquivo ou do nome>` |
 | Testes em modo observação | `npm run test:watch` |

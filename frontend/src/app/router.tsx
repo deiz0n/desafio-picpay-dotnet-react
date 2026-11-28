@@ -17,6 +17,7 @@ import {
 } from '@/features/auth/route-guards'
 import { WelcomeBonusDialog } from '@/features/auth/welcome-bonus-dialog'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { ProfilePage } from '@/features/profile/profile-page'
 import { TransferPage } from '@/features/transfer/transfer-page'
 
 interface HomeLocationState {
@@ -70,17 +71,6 @@ function HomePage() {
   )
 }
 
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <section className="space-y-2 py-6">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="text-sm text-muted-foreground">
-        Tela em construção nas próximas fatias.
-      </p>
-    </section>
-  )
-}
-
 export function AppRoutes() {
   return (
     <Routes>
@@ -92,7 +82,7 @@ export function AppRoutes() {
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/perfil" element={<PlaceholderPage title="Perfil" />} />
+          <Route path="/perfil" element={<ProfilePage />} />
           <Route element={<RequireCommonUser />}>
             <Route path="/transferir" element={<TransferPage />} />
           </Route>

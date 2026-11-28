@@ -4,6 +4,13 @@ import { useAuth } from './auth-context'
 export const MERCHANT_TRANSFER_NOTICE =
   'Lojistas só podem receber transferências.'
 
+export function resolveSafeRedirect(from?: string): string {
+  if (from && from.startsWith('/') && !from.startsWith('//')) {
+    return from
+  }
+  return '/'
+}
+
 function SessionLoading() {
   return (
     <p role="status" className="py-8 text-sm text-muted-foreground">
@@ -44,14 +51,7 @@ export function RequireGuest() {
     if (state?.showWelcomeBonus) {
       return <Navigate to="/" replace state={{ showWelcomeBonus: true }} />
     }
-    if (
-      state?.from &&
-      state.from.startsWith('/') &&
-      !state.from.startsWith('//')
-    ) {
-      return <Navigate to={state.from} replace />
-    }
-    return <Navigate to="/" replace />
+    return <Navigate to={resolveSafeRedirect(state?.from)} replace />
   }
 
   return <Outlet />

@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { isApiError } from '@/shared/api/api-error'
 import { useLoginMutation } from './api'
 import { useAuth } from './auth-context'
+import { resolveSafeRedirect } from './route-guards'
 import {
   loginSchema,
   type LoginFormInput,
@@ -26,13 +27,6 @@ export interface LoginLocationState {
   from?: string
   registeredEmail?: string
   showWelcomeBonus?: boolean
-}
-
-function resolveSafeRedirect(from?: string): string {
-  if (from && from.startsWith('/') && !from.startsWith('//')) {
-    return from
-  }
-  return '/'
 }
 
 export function LoginPage() {

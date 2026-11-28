@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/05-login-e-cadastro` · (PR pendente)
+- **Branch / PR:** `feat/05-login-e-cadastro` · [#8](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/8)
 - **Item do roadmap:** F4 — Login e cadastro
 - **ADRs:** [0009 — Tailwind v4, shadcn/ui e identidade DuduPay](../adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) · [0010 — Formulários com React Hook Form e Zod](../adr/0010-formularios-com-react-hook-form-e-zod.md) · [0011 — Estado de servidor com TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front com Vitest, Testing Library e MSW](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md)
 
@@ -80,4 +80,4 @@ Nenhum (consome `POST /auth/login` e `POST /users`).
 
 ## Histórico
 
-- 2026-11-28: entregue via `/goal` (PR pendente).
+- 2026-11-28: entregue via `/goal` ([#8](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/8)).

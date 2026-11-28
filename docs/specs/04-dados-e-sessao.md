@@ -25,7 +25,7 @@ Construir a camada de comunicação com a API, gestão de sessão autenticada, e
 
 - **Base URL:** lida de `import.meta.env.VITE_API_URL`, com padrão `http://localhost:3000`.
 - **Autenticação:** envia `Authorization: Bearer <token>` automaticamente em todas as requisições (exceto quando `options.auth === false`) usando o token salvo em `localStorage` (`dudupay-token`, protegido com `try/catch`).
-- **Respostas:** `200`/`201` devolvem JSON tipado; `204` devolve `undefined`; `AbortError` é propagado intacto para cancelamento pelo TanStack Query.
+- **Respostas:** `200`/`201` devolvem JSON tipado; `204` devolve `undefined`; cancelamento solicitado pelo `AbortSignal` ou identificado como `AbortError` propaga o erro original para o TanStack Query, sem virar `network_error`.
 - **Erros (`ApiError`):**
   - `application/problem+json` → `ApiError.fromProblemDetails` preservando `status`, `code`, `title`, `detail` e `errors: readonly FieldError[]`.
   - Falha de rede → `ApiError.network()` (`status: 0`, `code: 'network_error'`).
@@ -90,3 +90,4 @@ Nenhum. Estado local em `localStorage` (`dudupay-token`).
 ## Histórico
 
 - 2026-11-28: entregue via `/goal` ([#7](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/7)).
+- 2026-11-28: a [F6 (SPEC 07)](07-tela-de-transferencia.md) corrigiu a preservação de cancelamento pelo estado do `AbortSignal`. O teste da busca de destinatário demonstrou um cancelamento que não era reconhecido apenas por `instanceof DOMException`; o erro original agora é propagado ([#10](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/10)).

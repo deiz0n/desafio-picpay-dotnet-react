@@ -79,7 +79,10 @@ export async function httpRequest<T>(
       signal: options.signal,
     })
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (
+      options.signal?.aborted ||
+      (err instanceof DOMException && err.name === 'AbortError')
+    ) {
       throw err
     }
     throw ApiError.network()

@@ -17,6 +17,7 @@ import {
 } from '@/features/auth/route-guards'
 import { WelcomeBonusDialog } from '@/features/auth/welcome-bonus-dialog'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
+import { TransferPage } from '@/features/transfer/transfer-page'
 
 interface HomeLocationState {
   notice?: string
@@ -93,10 +94,7 @@ export function AppRoutes() {
           <Route path="/" element={<HomePage />} />
           <Route path="/perfil" element={<PlaceholderPage title="Perfil" />} />
           <Route element={<RequireCommonUser />}>
-            <Route
-              path="/transferir"
-              element={<PlaceholderPage title="Transferir" />}
-            />
+            <Route path="/transferir" element={<TransferPage />} />
           </Route>
         </Route>
 

@@ -28,6 +28,7 @@ export interface TransactionsSummaryResponse {
 }
 
 export const DASHBOARD_QUERY_KEYS = {
+  transactions: ['transactions', 'me'] as const,
   wallet: ['wallets', 'me'] as const,
   summary: ['transactions', 'me', 'summary'] as const,
   recentTransactions: (limit: number) =>

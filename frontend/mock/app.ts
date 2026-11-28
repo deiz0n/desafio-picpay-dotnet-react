@@ -3,11 +3,14 @@ import { createApp } from 'json-server/lib/app.js'
 import { Low } from 'lowdb'
 import { JSONFile } from 'lowdb/node'
 import { isDigitsOnly, isValidCnpj, isValidCpf } from '../src/lib/document.ts'
+import { reaisToCents } from '../src/lib/money.ts'
 import {
   createSeedData,
   DEFAULT_DB_PATH,
   ensureDatabase,
   type MockDatabase,
+  type MockTransactionCounterparty,
+  type MockTransactionKind,
   type MockUser,
   type MockUserType,
 } from './seed.ts'
@@ -38,6 +41,20 @@ export interface UserSearchResult {
   id: number
   name: string
   type: MockUserType
+}
+
+export interface PublicTransaction {
+  id: number
+  kind: MockTransactionKind
+  value: number
+  counterparty: MockTransactionCounterparty | null
+  createdAt: string
+}
+
+export interface TransactionsSummary {
+  month: string
+  sent: number
+  received: number
 }
 
 export interface MockServerOptions {
@@ -624,6 +641,97 @@ async function handlePatchCurrentUser(
   sendJson(res, 200, toPublicUser(currentUser))
 }
 
+function handleGetCurrentWallet(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const wallet = db.data.wallets.find((w) => w.userId === currentUser.id)
+  sendJson(res, 200, {
+    userId: currentUser.id,
+    balance: wallet ? wallet.balance : 0.0,
+  })
+}
+
+function handleGetCurrentTransactions(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  url: URL,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const rawLimit = url.searchParams.get('limit')
+  const parsedLimit =
+    rawLimit !== null ? Number.parseInt(rawLimit, 10) : Number.NaN
+  const limit =
+    Number.isInteger(parsedLimit) && parsedLimit > 0 ? parsedLimit : 20
+
+  const userTransactions = db.data.transactions
+    .filter((t) => t.userId === currentUser.id)
+    .sort((a, b) => {
+      const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt)
+      return timeDiff !== 0 ? timeDiff : b.id - a.id
+    })
+    .slice(0, limit)
+    .map((t): PublicTransaction => ({
+      id: t.id,
+      kind: t.kind,
+      value: t.value,
+      counterparty: t.counterparty,
+      createdAt: t.createdAt,
+    }))
+
+  sendJson(res, 200, userTransactions)
+}
+
+function handleGetTransactionsSummary(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  now: () => Date,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const currentDate = now()
+  const year = currentDate.getUTCFullYear()
+  const monthNumber = String(currentDate.getUTCMonth() + 1).padStart(2, '0')
+  const month = `${year}-${monthNumber}`
+  const prefix = `${month}-`
+
+  let sentCents = 0
+  let receivedCents = 0
+
+  for (const tx of db.data.transactions) {
+    if (tx.userId !== currentUser.id || !tx.createdAt.startsWith(prefix)) {
+      continue
+    }
+    if (tx.kind === 'sent') {
+      sentCents += reaisToCents(tx.value)
+    } else if (tx.kind === 'received') {
+      receivedCents += reaisToCents(tx.value)
+    }
+  }
+
+  const summary: TransactionsSummary = {
+    month,
+    sent: sentCents / 100,
+    received: receivedCents / 100,
+  }
+  sendJson(res, 200, summary)
+}
+
 export async function createMockServer(
   options: MockServerOptions = {},
 ): Promise<MockServerInstance> {
@@ -675,6 +783,21 @@ export async function createMockServer(
 
     if (method === 'PATCH' && pathname === '/users/me') {
       await handlePatchCurrentUser(req, res, db)
+      return
+    }
+
+    if (method === 'GET' && pathname === '/wallets/me') {
+      handleGetCurrentWallet(req, res, db)
+      return
+    }
+
+    if (method === 'GET' && pathname === '/transactions/me') {
+      handleGetCurrentTransactions(req, res, db, url)
+      return
+    }
+
+    if (method === 'GET' && pathname === '/transactions/me/summary') {
+      handleGetTransactionsSummary(req, res, db, now)
       return
     }
 

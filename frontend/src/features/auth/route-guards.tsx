@@ -30,12 +30,27 @@ export function RequireAuth() {
 
 export function RequireGuest() {
   const { status } = useAuth()
+  const location = useLocation()
 
   if (status === 'loading') {
     return <SessionLoading />
   }
 
   if (status === 'authenticated') {
+    const state = location.state as {
+      from?: string
+      showWelcomeBonus?: boolean
+    } | null
+    if (state?.showWelcomeBonus) {
+      return <Navigate to="/" replace state={{ showWelcomeBonus: true }} />
+    }
+    if (
+      state?.from &&
+      state.from.startsWith('/') &&
+      !state.from.startsWith('//')
+    ) {
+      return <Navigate to={state.from} replace />
+    }
     return <Navigate to="/" replace />
   }
 

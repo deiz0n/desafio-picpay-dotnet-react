@@ -1,11 +1,27 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
+import { LoginPage } from '@/features/auth/login-page'
+import { RegisterPage } from '@/features/auth/register-page'
 import {
   RequireAuth,
   RequireCommonUser,
   RequireGuest,
 } from '@/features/auth/route-guards'
+import { WelcomeBonusDialog } from '@/features/auth/welcome-bonus-dialog'
 import { Showcase } from '@/features/showcase/showcase'
+
+interface HomeLocationState {
+  notice?: string
+  showWelcomeBonus?: boolean
+}
 
 function AppShell() {
   return (
@@ -23,10 +39,26 @@ function AppShell() {
 
 function DashboardPlaceholder() {
   const location = useLocation()
-  const state = location.state as { notice?: string } | null
+  const navigate = useNavigate()
+  const state = (location.state as HomeLocationState | null) ?? null
+  const [bonusOpen, setBonusOpen] = useState<boolean>(
+    () => state?.showWelcomeBonus === true,
+  )
+
+  const handleBonusOpenChange = (nextOpen: boolean) => {
+    setBonusOpen(nextOpen)
+    if (!nextOpen && state?.showWelcomeBonus) {
+      const nextState = state.notice ? { notice: state.notice } : null
+      navigate(location.pathname, { replace: true, state: nextState })
+    }
+  }
 
   return (
     <div className="space-y-4">
+      <WelcomeBonusDialog
+        open={bonusOpen}
+        onOpenChange={handleBonusOpenChange}
+      />
       {state?.notice ? (
         <p
           role="status"
@@ -56,11 +88,8 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route element={<RequireGuest />}>
-          <Route path="/login" element={<PlaceholderPage title="Entrar" />} />
-          <Route
-            path="/cadastro"
-            element={<PlaceholderPage title="Cadastro" />}
-          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/cadastro" element={<RegisterPage />} />
         </Route>
 
         <Route element={<RequireAuth />}>

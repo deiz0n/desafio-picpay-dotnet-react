@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMockServer, type ProblemDetails } from './app.ts'
-import { resetDatabase } from './seed.ts'
+import { resetDatabase, type MockDatabase } from './seed.ts'
 
 describe('endpoints de usuários (/users, /users/me, /users?search=)', () => {
   let tempDir: string
@@ -196,6 +196,20 @@ describe('endpoints de usuários (/users, /users/me, /users?search=)', () => {
       type: 'common',
     })
 
+    const persisted = JSON.parse(
+      fs.readFileSync(dbPath, 'utf-8'),
+    ) as MockDatabase
+    expect(persisted.users.find((user) => user.id === 1)).toMatchObject({
+      ...updated,
+      password: 'nova-senha-forte',
+    })
+
+    const freshRead = await fetch(`${baseUrl}/users/me`, {
+      headers: { Authorization: 'Bearer mock-token-1' },
+    })
+    expect(freshRead.status).toBe(200)
+    expect(await freshRead.json()).toEqual(updated)
+
     const loginWithNewPassword = await fetch(`${baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -205,6 +219,16 @@ describe('endpoints de usuários (/users, /users/me, /users?search=)', () => {
       }),
     })
     expect(loginWithNewPassword.status).toBe(200)
+
+    const loginWithOldPassword = await fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'ana.paula@dudupay.test',
+        password: 'senha1234',
+      }),
+    })
+    expect(loginWithOldPassword.status).toBe(401)
   })
 
   it('PATCH /users/me retorna 409 email_taken, 422 invalid_current_password e 422 validation_error', async () => {

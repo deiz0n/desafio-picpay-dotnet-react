@@ -94,3 +94,4 @@ Não há migration SQL nesta entrega. O estado do mock persiste em `frontend/moc
 ## Histórico
 
 - 2026-11-28: entregue via `/goal` ([#6](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/6)).
+- 2026-11-28: a [F7 (SPEC 08)](08-perfil-editavel.md) ampliou o teste de edição do perfil para conferir o arquivo persistido, uma nova leitura pela API e a rejeição da senha antiga após a troca. Nenhuma alteração nos handlers ou contrato; PR da F7 pendente.

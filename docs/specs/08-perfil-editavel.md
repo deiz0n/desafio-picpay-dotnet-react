@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/08-perfil-editavel` · PR pendente
+- **Branch / PR:** `feat/08-perfil-editavel` · [#11](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/11)
 - **Item do roadmap:** F7 — Perfil editável
 - **ADRs:** [0008 — SPA e rotas](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0009 — Identidade visual](../adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) · [0010 — Formulários](../adr/0010-formularios-com-react-hook-form-e-zod.md) · [0011 — TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md)
 
@@ -143,4 +143,4 @@ O teste existente do mock foi ampliado para consultar o arquivo salvo, reler o u
 
 ## Histórico
 
-- 2026-11-28: implementação e verificação concluídas via `/goal`; publicação do PR pendente. Formulários mantidos independentes para preservar rascunhos e limitar cada PATCH à operação escolhida.
+- 2026-11-28: entregue via `/goal` ([#11](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/11)). Formulários mantidos independentes para preservar rascunhos e limitar cada PATCH à operação escolhida.

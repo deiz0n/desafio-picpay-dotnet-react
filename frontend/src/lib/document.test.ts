@@ -1,7 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { isDigitsOnly, isValidCnpj, isValidCpf } from './document.ts'
+import {
+  formatDocumentMask,
+  isDigitsOnly,
+  isValidCnpj,
+  isValidCpf,
+  stripNonDigits,
+} from './document.ts'
 
 describe('document', () => {
+  it('formata CPF e CNPJ progressivamente e extrai apenas dígitos', () => {
+    expect(stripNonDigits('529.982.247-25')).toBe('52998224725')
+    expect(stripNonDigits('11.222.333/0001-81')).toBe('11222333000181')
+
+    expect(formatDocumentMask('52998224725', 'common')).toBe('529.982.247-25')
+    expect(formatDocumentMask('529982', 'common')).toBe('529.982')
+    expect(formatDocumentMask('52998224725999', 'common')).toBe(
+      '529.982.247-25',
+    )
+
+    expect(formatDocumentMask('11222333000181', 'merchant')).toBe(
+      '11.222.333/0001-81',
+    )
+    expect(formatDocumentMask('112223330', 'merchant')).toBe('11.222.333/0')
+    expect(formatDocumentMask('11222333000181999', 'merchant')).toBe(
+      '11.222.333/0001-81',
+    )
+  })
+
   it('reconhece quando a string contém apenas dígitos ASCII', () => {
     expect(isDigitsOnly('52998224725')).toBe(true)
     expect(isDigitsOnly('')).toBe(false)

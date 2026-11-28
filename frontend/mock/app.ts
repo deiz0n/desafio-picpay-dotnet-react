@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createApp } from 'json-server/lib/app.js'
 import { Low } from 'lowdb'
 import { JSONFile } from 'lowdb/node'
+import { isDigitsOnly, isValidCnpj, isValidCpf } from '../src/lib/document.ts'
 import {
   createSeedData,
   DEFAULT_DB_PATH,
@@ -33,6 +34,12 @@ export interface PublicUser {
   type: MockUserType
 }
 
+export interface UserSearchResult {
+  id: number
+  name: string
+  type: MockUserType
+}
+
 export interface MockServerOptions {
   dbPath?: string
   now?: () => Date
@@ -44,6 +51,12 @@ export interface MockServerInstance {
 }
 
 const TOKEN_PREFIX = 'mock-token-'
+const MAX_NAME_LENGTH = 100
+const MAX_EMAIL_LENGTH = 254
+const MIN_PASSWORD_LENGTH = 8
+const MAX_PASSWORD_LENGTH = 100
+const INITIAL_WALLET_BALANCE = 1000.0
+const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 export function toPublicUser(user: MockUser): PublicUser {
   return {
@@ -53,6 +66,16 @@ export function toPublicUser(user: MockUser): PublicUser {
     document: user.document,
     type: user.type,
   }
+}
+
+function nextId(items: ReadonlyArray<{ id: number }>): number {
+  let max = 0
+  for (const item of items) {
+    if (typeof item.id === 'number' && item.id > max) {
+      max = item.id
+    }
+  }
+  return max + 1
 }
 
 function setCorsHeaders(res: ServerResponse): void {
@@ -211,6 +234,91 @@ function authenticate(
   return user
 }
 
+function validateName(name: string, errors: FieldError[]): void {
+  if (name.length === 0) {
+    errors.push({ field: 'name', message: 'Informe o nome completo.' })
+  } else if (name.length > MAX_NAME_LENGTH) {
+    errors.push({
+      field: 'name',
+      message: `O nome deve ter no máximo ${MAX_NAME_LENGTH} caracteres.`,
+    })
+  }
+}
+
+function validateEmail(email: string, errors: FieldError[]): void {
+  if (
+    email.length === 0 ||
+    email.length > MAX_EMAIL_LENGTH ||
+    !EMAIL_REGEX.test(email)
+  ) {
+    errors.push({ field: 'email', message: 'Informe um e-mail válido.' })
+  }
+}
+
+function validatePassword(password: string, errors: FieldError[]): void {
+  if (
+    password.length < MIN_PASSWORD_LENGTH ||
+    password.length > MAX_PASSWORD_LENGTH
+  ) {
+    errors.push({
+      field: 'password',
+      message: `A senha deve ter entre ${MIN_PASSWORD_LENGTH} e ${MAX_PASSWORD_LENGTH} caracteres.`,
+    })
+  }
+}
+
+function parseUserType(rawType: unknown): MockUserType | null {
+  if (rawType === 'common' || rawType === 'merchant') {
+    return rawType
+  }
+  return null
+}
+
+function validateDocument(
+  document: string,
+  userType: MockUserType | null,
+  errors: FieldError[],
+): void {
+  if (!isDigitsOnly(document)) {
+    errors.push({
+      field: 'document',
+      message: 'O documento deve conter só dígitos.',
+    })
+    return
+  }
+
+  if (userType === 'common') {
+    if (document.length !== 11) {
+      errors.push({
+        field: 'document',
+        message: 'Usuário comum deve informar um CPF (11 dígitos).',
+      })
+    } else if (!isValidCpf(document)) {
+      errors.push({ field: 'document', message: 'CPF inválido.' })
+    }
+    return
+  }
+
+  if (userType === 'merchant') {
+    if (document.length !== 14) {
+      errors.push({
+        field: 'document',
+        message: 'Lojista deve informar um CNPJ (14 dígitos).',
+      })
+    } else if (!isValidCnpj(document)) {
+      errors.push({ field: 'document', message: 'CNPJ inválido.' })
+    }
+    return
+  }
+
+  if (!isValidCpf(document) && !isValidCnpj(document)) {
+    errors.push({
+      field: 'document',
+      message: 'Informe um CPF ou CNPJ válido.',
+    })
+  }
+}
+
 async function handleLogin(
   req: IncomingMessage,
   res: ServerResponse,
@@ -257,6 +365,265 @@ async function handleLogin(
   })
 }
 
+async function handleCreateUser(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  now: () => Date,
+): Promise<void> {
+  const body = await readJsonBody(req, res)
+  if (!body) {
+    return
+  }
+
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  const email =
+    typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const document = typeof body.document === 'string' ? body.document : ''
+  const password = typeof body.password === 'string' ? body.password : ''
+  const userType = parseUserType(body.type)
+
+  const errors: FieldError[] = []
+  validateName(name, errors)
+  validateEmail(email, errors)
+  validateDocument(document, userType, errors)
+  validatePassword(password, errors)
+  if (userType === null) {
+    errors.push({ field: 'type', message: 'Tipo de usuário inválido.' })
+  }
+
+  if (errors.length > 0 || userType === null) {
+    sendProblem(
+      res,
+      422,
+      'validation_error',
+      'Dados inválidos',
+      'Um ou mais campos estão inválidos.',
+      errors,
+    )
+    return
+  }
+
+  const emailExists = db.data.users.some((u) => u.email.toLowerCase() === email)
+  if (emailExists) {
+    sendProblem(
+      res,
+      409,
+      'email_taken',
+      'E-mail já cadastrado',
+      'Já existe uma conta cadastrada com este e-mail.',
+      [{ field: 'email', message: 'Este e-mail já está em uso.' }],
+    )
+    return
+  }
+
+  const documentExists = db.data.users.some((u) => u.document === document)
+  if (documentExists) {
+    sendProblem(
+      res,
+      409,
+      'document_taken',
+      'Documento já cadastrado',
+      'Já existe uma conta cadastrada com este documento.',
+      [{ field: 'document', message: 'Este documento já está em uso.' }],
+    )
+    return
+  }
+
+  const newUserId = nextId(db.data.users)
+  const newUser: MockUser = {
+    id: newUserId,
+    name,
+    email,
+    document,
+    password,
+    type: userType,
+  }
+
+  const newWalletId = nextId(db.data.wallets)
+  const newTxId = nextId(db.data.transactions)
+  const createdAt = now().toISOString()
+
+  db.data.users.push(newUser)
+  db.data.wallets.push({
+    id: newWalletId,
+    userId: newUserId,
+    balance: INITIAL_WALLET_BALANCE,
+  })
+  db.data.transactions.push({
+    id: newTxId,
+    userId: newUserId,
+    kind: 'welcome_credit',
+    value: INITIAL_WALLET_BALANCE,
+    counterparty: null,
+    createdAt,
+  })
+
+  await db.write()
+  sendJson(res, 201, toPublicUser(newUser))
+}
+
+function handleGetUsersSearch(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  url: URL,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const rawSearch = url.searchParams.get('search') ?? ''
+  const query = rawSearch.trim()
+  if (query.length === 0) {
+    sendJson(res, 200, [])
+    return
+  }
+
+  const queryLower = query.toLowerCase()
+  const found = db.data.users.find(
+    (u) =>
+      u.id !== currentUser.id &&
+      (u.email.toLowerCase() === queryLower || u.document === query),
+  )
+
+  if (!found) {
+    sendJson(res, 200, [])
+    return
+  }
+
+  const result: UserSearchResult = {
+    id: found.id,
+    name: found.name,
+    type: found.type,
+  }
+  sendJson(res, 200, [result])
+}
+
+function handleGetCurrentUser(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+  sendJson(res, 200, toPublicUser(currentUser))
+}
+
+async function handlePatchCurrentUser(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+): Promise<void> {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const body = await readJsonBody(req, res)
+  if (!body) {
+    return
+  }
+
+  const errors: FieldError[] = []
+
+  const hasName = body.name !== undefined
+  const nextName =
+    typeof body.name === 'string' ? body.name.trim() : currentUser.name
+  if (hasName) {
+    if (typeof body.name !== 'string') {
+      errors.push({ field: 'name', message: 'Informe o nome completo.' })
+    } else {
+      validateName(nextName, errors)
+    }
+  }
+
+  const hasEmail = body.email !== undefined
+  const nextEmail =
+    typeof body.email === 'string'
+      ? body.email.trim().toLowerCase()
+      : currentUser.email
+  if (hasEmail) {
+    if (typeof body.email !== 'string') {
+      errors.push({ field: 'email', message: 'Informe um e-mail válido.' })
+    } else {
+      validateEmail(nextEmail, errors)
+    }
+  }
+
+  const hasPassword =
+    body.password !== undefined &&
+    !(typeof body.password === 'string' && body.password.length === 0)
+  let nextPassword = currentUser.password
+
+  if (body.password !== undefined) {
+    if (typeof body.password !== 'string') {
+      errors.push({
+        field: 'password',
+        message: `A senha deve ter entre ${MIN_PASSWORD_LENGTH} e ${MAX_PASSWORD_LENGTH} caracteres.`,
+      })
+    } else {
+      validatePassword(body.password, errors)
+      nextPassword = body.password
+    }
+  }
+
+  if (errors.length > 0) {
+    sendProblem(
+      res,
+      422,
+      'validation_error',
+      'Dados inválidos',
+      'Um ou mais campos estão inválidos.',
+      errors,
+    )
+    return
+  }
+
+  if (hasPassword) {
+    const currentPassword =
+      typeof body.currentPassword === 'string' ? body.currentPassword : ''
+    if (currentPassword !== currentUser.password) {
+      sendProblem(
+        res,
+        422,
+        'invalid_current_password',
+        'Senha atual incorreta',
+        'A senha atual informada não confere.',
+        [{ field: 'currentPassword', message: 'Senha atual incorreta.' }],
+      )
+      return
+    }
+  }
+
+  if (hasEmail) {
+    const emailTaken = db.data.users.some(
+      (u) => u.id !== currentUser.id && u.email.toLowerCase() === nextEmail,
+    )
+    if (emailTaken) {
+      sendProblem(
+        res,
+        409,
+        'email_taken',
+        'E-mail já cadastrado',
+        'Já existe outra conta cadastrada com este e-mail.',
+        [{ field: 'email', message: 'Este e-mail já está em uso.' }],
+      )
+      return
+    }
+  }
+
+  currentUser.name = nextName
+  currentUser.email = nextEmail
+  currentUser.password = nextPassword
+
+  await db.write()
+  sendJson(res, 200, toPublicUser(currentUser))
+}
+
 export async function createMockServer(
   options: MockServerOptions = {},
 ): Promise<MockServerInstance> {
@@ -291,12 +658,23 @@ export async function createMockServer(
       return
     }
 
+    if (method === 'POST' && pathname === '/users') {
+      await handleCreateUser(req, res, db, now)
+      return
+    }
+
     if (method === 'GET' && pathname === '/users') {
-      const currentUser = authenticate(req, res, db)
-      if (!currentUser) {
-        return
-      }
-      sendJson(res, 200, [])
+      handleGetUsersSearch(req, res, db, url)
+      return
+    }
+
+    if (method === 'GET' && pathname === '/users/me') {
+      handleGetCurrentUser(req, res, db)
+      return
+    }
+
+    if (method === 'PATCH' && pathname === '/users/me') {
+      await handlePatchCurrentUser(req, res, db)
       return
     }
 

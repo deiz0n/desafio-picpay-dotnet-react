@@ -3,6 +3,7 @@ import type { UserType } from '@/features/auth/types'
 import { DASHBOARD_QUERY_KEYS } from '@/features/dashboard/api'
 import { httpClient } from '@/shared/api/http-client'
 import { amountInCentsSchema, recipientSearchSchema } from './schemas'
+import { isTransferOutcomeUncertain } from './errors'
 
 export interface Recipient {
   id: number
@@ -51,18 +52,20 @@ export function useRecipientSearch(search: string | null) {
 
 export function useTransferMutation() {
   const queryClient = useQueryClient()
+  const invalidateDashboard = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.wallet }),
+      queryClient.invalidateQueries({
+        queryKey: DASHBOARD_QUERY_KEYS.transactions,
+      }),
+    ])
+  }
   return useMutation({
     mutationFn: createTransfer,
     retry: false,
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: DASHBOARD_QUERY_KEYS.wallet,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: DASHBOARD_QUERY_KEYS.transactions,
-        }),
-      ])
+    onSuccess: invalidateDashboard,
+    onError: async (error) => {
+      if (isTransferOutcomeUncertain(error)) await invalidateDashboard()
     },
   })
 }

@@ -15,6 +15,9 @@ const MESSAGES: Readonly<Record<string, string>> = {
 }
 
 export function getTransferErrorMessage(error: unknown): string {
+  if (isTransferOutcomeUncertain(error)) {
+    return 'Não foi possível confirmar o resultado da transferência. Consulte o extrato antes de tentar novamente.'
+  }
   if (isApiError(error)) {
     const message = Object.hasOwn(MESSAGES, error.code)
       ? MESSAGES[error.code]
@@ -25,6 +28,14 @@ export function getTransferErrorMessage(error: unknown): string {
     }
   }
   return 'Não foi possível confirmar o resultado da transferência. Consulte o extrato antes de tentar novamente.'
+}
+
+export function isTransferOutcomeUncertain(error: unknown): boolean {
+  return (
+    !isApiError(error) ||
+    error.status === 0 ||
+    (error.status >= 500 && error.code !== 'authorizer_unavailable')
+  )
 }
 
 export function mapTransferField(

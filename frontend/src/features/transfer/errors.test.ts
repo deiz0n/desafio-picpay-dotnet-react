@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/api-error'
-import { getTransferErrorMessage, mapTransferField } from './errors'
+import {
+  getTransferErrorMessage,
+  isTransferOutcomeUncertain,
+  mapTransferField,
+} from './errors'
 
 describe('erros de transferência', () => {
   it.each([
@@ -35,6 +39,7 @@ describe('erros de transferência', () => {
         detail: 'Detalhe genérico',
       })
       expect(getTransferErrorMessage(error)).toBe(expected)
+      expect(isTransferOutcomeUncertain(error)).toBe(false)
     },
   )
 
@@ -47,6 +52,7 @@ describe('erros de transferência', () => {
     expect(getTransferErrorMessage(error)).toBe(
       'Não foi possível confirmar o resultado da transferência. Consulte o extrato antes de tentar novamente.',
     )
+    expect(isTransferOutcomeUncertain(error)).toBe(true)
   })
 
   it('usa mensagem genérica para um erro de rejeição desconhecido', () => {

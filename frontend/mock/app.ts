@@ -9,6 +9,8 @@ import {
   DEFAULT_DB_PATH,
   ensureDatabase,
   type MockDatabase,
+  type MockNotification,
+  type MockNotificationFrom,
   type MockTransactionCounterparty,
   type MockTransactionKind,
   type MockUser,
@@ -57,6 +59,16 @@ export interface TransactionsSummary {
   received: number
 }
 
+export interface PublicNotification {
+  id: number
+  type: 'transfer_received'
+  transferId: number
+  from: MockNotificationFrom
+  value: number
+  read: boolean
+  createdAt: string
+}
+
 export interface MockServerOptions {
   dbPath?: string
   now?: () => Date
@@ -82,6 +94,20 @@ export function toPublicUser(user: MockUser): PublicUser {
     email: user.email,
     document: user.document,
     type: user.type,
+  }
+}
+
+function toPublicNotification(
+  notification: MockNotification,
+): PublicNotification {
+  return {
+    id: notification.id,
+    type: notification.type,
+    transferId: notification.transferId,
+    from: notification.from,
+    value: notification.value,
+    read: notification.read,
+    createdAt: notification.createdAt,
   }
 }
 
@@ -732,6 +758,315 @@ function handleGetTransactionsSummary(
   sendJson(res, 200, summary)
 }
 
+async function handleTransfer(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  now: () => Date,
+): Promise<void> {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const body = await readJsonBody(req, res)
+  if (!body) {
+    return
+  }
+
+  const rawValue = body.value
+  const rawPayer = body.payer
+  const rawPayee = body.payee
+
+  if (
+    typeof rawValue !== 'number' ||
+    !Number.isFinite(rawValue) ||
+    reaisToCents(rawValue) <= 0
+  ) {
+    sendProblem(
+      res,
+      422,
+      'invalid_value',
+      'Valor inválido',
+      'O valor da transferência deve ser maior que zero.',
+      [{ field: 'value', message: 'Informe um valor maior que zero.' }],
+    )
+    return
+  }
+
+  if (
+    typeof rawPayer !== 'number' ||
+    !Number.isInteger(rawPayer) ||
+    typeof rawPayee !== 'number' ||
+    !Number.isInteger(rawPayee)
+  ) {
+    sendProblem(
+      res,
+      422,
+      'validation_error',
+      'Dados inválidos',
+      'Os identificadores de pagador e recebedor devem ser inteiros.',
+    )
+    return
+  }
+
+  if (rawPayer !== currentUser.id) {
+    sendProblem(
+      res,
+      403,
+      'payer_mismatch',
+      'Pagador inválido',
+      'O pagador informado não corresponde ao usuário autenticado.',
+    )
+    return
+  }
+
+  if (rawPayer === rawPayee) {
+    sendProblem(
+      res,
+      422,
+      'same_user',
+      'Destinatário inválido',
+      'Não é possível transferir para a própria conta.',
+      [{ field: 'payee', message: 'Escolha outro destinatário.' }],
+    )
+    return
+  }
+
+  const payerUser = db.data.users.find((u) => u.id === rawPayer)
+  const payeeUser = db.data.users.find((u) => u.id === rawPayee)
+  if (!payerUser || !payeeUser) {
+    sendProblem(
+      res,
+      404,
+      'user_not_found',
+      'Usuário não encontrado',
+      'Pagador ou recebedor não encontrado.',
+    )
+    return
+  }
+
+  if (payerUser.type === 'merchant') {
+    sendProblem(
+      res,
+      422,
+      'merchant_cannot_send',
+      'Operação não permitida',
+      'Usuários lojistas só podem receber transferências.',
+    )
+    return
+  }
+
+  let payerWallet = db.data.wallets.find((w) => w.userId === payerUser.id)
+  if (!payerWallet) {
+    payerWallet = {
+      id: nextId(db.data.wallets),
+      userId: payerUser.id,
+      balance: 0.0,
+    }
+    db.data.wallets.push(payerWallet)
+  }
+
+  let payeeWallet = db.data.wallets.find((w) => w.userId === payeeUser.id)
+  if (!payeeWallet) {
+    payeeWallet = {
+      id: nextId(db.data.wallets),
+      userId: payeeUser.id,
+      balance: 0.0,
+    }
+    db.data.wallets.push(payeeWallet)
+  }
+
+  const valueCents = reaisToCents(rawValue)
+  const payerBalanceCents = reaisToCents(payerWallet.balance)
+  if (payerBalanceCents < valueCents) {
+    sendProblem(
+      res,
+      422,
+      'insufficient_balance',
+      'Saldo insuficiente',
+      'O saldo disponível é menor que o valor da transferência.',
+      [{ field: 'value', message: 'Saldo insuficiente' }],
+    )
+    return
+  }
+
+  const rawAuthorizerHeader = req.headers['x-mock-authorizer']
+  const authorizerMode = (
+    Array.isArray(rawAuthorizerHeader)
+      ? (rawAuthorizerHeader[0] ?? '')
+      : (rawAuthorizerHeader ?? '')
+  )
+    .trim()
+    .toLowerCase()
+
+  if (authorizerMode === 'deny') {
+    sendProblem(
+      res,
+      403,
+      'transfer_denied',
+      'Transferência não autorizada',
+      'O serviço autorizador externo negou a transferência.',
+    )
+    return
+  }
+
+  if (authorizerMode === 'down') {
+    sendProblem(
+      res,
+      503,
+      'authorizer_unavailable',
+      'Autorizador indisponível',
+      'O serviço autorizador externo está temporariamente indisponível.',
+    )
+    return
+  }
+
+  const normalizedValue = valueCents / 100
+  const payeeBalanceCents = reaisToCents(payeeWallet.balance)
+
+  payerWallet.balance = (payerBalanceCents - valueCents) / 100
+  payeeWallet.balance = (payeeBalanceCents + valueCents) / 100
+
+  const createdAt = now().toISOString()
+  const transferId = nextId(db.data.transfers)
+  const transfer = {
+    id: transferId,
+    value: normalizedValue,
+    payer: payerUser.id,
+    payee: payeeUser.id,
+    createdAt,
+  }
+  db.data.transfers.push(transfer)
+
+  const sentTxId = nextId(db.data.transactions)
+  db.data.transactions.push({
+    id: sentTxId,
+    userId: payerUser.id,
+    kind: 'sent',
+    value: normalizedValue,
+    counterparty: { id: payeeUser.id, name: payeeUser.name },
+    createdAt,
+  })
+
+  const receivedTxId = nextId(db.data.transactions)
+  db.data.transactions.push({
+    id: receivedTxId,
+    userId: payeeUser.id,
+    kind: 'received',
+    value: normalizedValue,
+    counterparty: { id: payerUser.id, name: payerUser.name },
+    createdAt,
+  })
+
+  const notificationId = nextId(db.data.notifications)
+  db.data.notifications.push({
+    id: notificationId,
+    userId: payeeUser.id,
+    type: 'transfer_received',
+    transferId,
+    from: { id: payerUser.id, name: payerUser.name },
+    value: normalizedValue,
+    read: false,
+    createdAt,
+  })
+
+  await db.write()
+  sendJson(res, 201, transfer)
+}
+
+function handleGetNotifications(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+): void {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const items = db.data.notifications
+    .filter((n) => n.userId === currentUser.id)
+    .sort((a, b) => {
+      const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt)
+      return timeDiff !== 0 ? timeDiff : b.id - a.id
+    })
+    .map(toPublicNotification)
+
+  sendJson(res, 200, items)
+}
+
+async function handlePatchNotification(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+  notificationId: number,
+): Promise<void> {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  const body = await readJsonBody(req, res)
+  if (!body) {
+    return
+  }
+
+  if (typeof body.read !== 'boolean') {
+    sendProblem(
+      res,
+      422,
+      'validation_error',
+      'Dados inválidos',
+      'O campo read deve ser booleano.',
+      [{ field: 'read', message: 'Informe um valor booleano.' }],
+    )
+    return
+  }
+
+  const notification = db.data.notifications.find(
+    (n) => n.id === notificationId && n.userId === currentUser.id,
+  )
+  if (!notification) {
+    sendProblem(
+      res,
+      404,
+      'not_found',
+      'Notificação não encontrada',
+      'A notificação solicitada não foi encontrada.',
+    )
+    return
+  }
+
+  notification.read = body.read
+  await db.write()
+  sendJson(res, 200, toPublicNotification(notification))
+}
+
+async function handleReadAllNotifications(
+  req: IncomingMessage,
+  res: ServerResponse,
+  db: Low<MockDatabase>,
+): Promise<void> {
+  const currentUser = authenticate(req, res, db)
+  if (!currentUser) {
+    return
+  }
+
+  let changed = false
+  for (const notification of db.data.notifications) {
+    if (notification.userId === currentUser.id && !notification.read) {
+      notification.read = true
+      changed = true
+    }
+  }
+
+  if (changed) {
+    await db.write()
+  }
+  sendNoContent(res)
+}
+
 export async function createMockServer(
   options: MockServerOptions = {},
 ): Promise<MockServerInstance> {
@@ -798,6 +1133,28 @@ export async function createMockServer(
 
     if (method === 'GET' && pathname === '/transactions/me/summary') {
       handleGetTransactionsSummary(req, res, db, now)
+      return
+    }
+
+    if (method === 'POST' && pathname === '/transfer') {
+      await handleTransfer(req, res, db, now)
+      return
+    }
+
+    if (method === 'GET' && pathname === '/notifications') {
+      handleGetNotifications(req, res, db)
+      return
+    }
+
+    if (method === 'POST' && pathname === '/notifications/read-all') {
+      await handleReadAllNotifications(req, res, db)
+      return
+    }
+
+    const notificationMatch = /^\/notifications\/(\d+)$/.exec(pathname)
+    if (method === 'PATCH' && notificationMatch) {
+      const notificationId = Number.parseInt(notificationMatch[1] ?? '0', 10)
+      await handlePatchNotification(req, res, db, notificationId)
       return
     }
 

@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/06-layout-e-dashboard` · PR pendente
+- **Branch / PR:** `feat/06-layout-e-dashboard` · [#9](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/9)
 - **Item do roadmap:** F5 — Layout e dashboard
 - **ADRs:** [0008 — SPA e rotas](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0009 — Identidade visual DuduPay](../adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) · [0011 — TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md)
 
@@ -98,4 +98,4 @@ Nenhuma alteração. O front consome o mock existente; os endpoints reais de lei
 
 ## Histórico
 
-- 2026-11-28: implementação e verificação concluídas via `/goal`; publicação do PR pendente.
+- 2026-11-28: entregue via `/goal` ([#9](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/9)).

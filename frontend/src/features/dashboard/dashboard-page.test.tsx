@@ -8,6 +8,7 @@ import { getApiBaseUrl } from '@/shared/api/http-client'
 import { createAppQueryClient } from '@/shared/api/query-client'
 import { setToken } from '@/shared/api/token-storage'
 import { mswServer } from '@/test/msw'
+import { NotificationsDrawer } from '@/features/notifications/notifications-drawer'
 import { DashboardPage } from './dashboard-page'
 
 const API_URL = getApiBaseUrl()
@@ -124,9 +125,16 @@ describe('DashboardPage', () => {
       within(welcomeItem).getByText('+ R$ 1.000,00', { normalizer }),
     ).toBeInTheDocument()
 
+    const actions = screen.getByRole('navigation', { name: 'Ações rápidas' })
     expect(
-      screen.getByRole('link', { name: 'Nova transferência' }),
+      within(actions).getByRole('link', { name: 'Transferir' }),
     ).toHaveAttribute('href', '/transferir')
+    expect(
+      within(actions).getByRole('link', { name: 'Perfil' }),
+    ).toHaveAttribute('href', '/perfil')
+    expect(
+      within(actions).getByRole('button', { name: 'Notificações' }),
+    ).toBeInTheDocument()
   })
 
   it('permite ocultar e revelar o saldo pelo botão acessível e esconde o atalho Transferir para lojistas', async () => {
@@ -148,17 +156,64 @@ describe('DashboardPage', () => {
     expect(
       await screen.findByText('R$ 3.500,00', { normalizer }),
     ).toBeInTheDocument()
+    const actions = screen.getByRole('navigation', { name: 'Ações rápidas' })
     expect(
-      screen.queryByRole('link', { name: 'Nova transferência' }),
+      within(actions).queryByRole('link', { name: 'Transferir' }),
     ).not.toBeInTheDocument()
+    expect(
+      within(actions).getByRole('link', { name: 'Perfil' }),
+    ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Ocultar saldo' }))
+    const balanceCard = screen.getByRole('region', { name: 'Saldo disponível' })
+    await user.click(
+      within(balanceCard).getByRole('button', { name: 'Ocultar saldo' }),
+    )
     expect(
       screen.queryByText('R$ 3.500,00', { normalizer }),
     ).not.toBeInTheDocument()
+    expect(within(balanceCard).getByText('••••••')).toBeInTheDocument()
+    expect(within(balanceCard).getByText('Saldo oculto')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Mostrar saldo' }))
     expect(screen.getByText('R$ 3.500,00', { normalizer })).toBeInTheDocument()
+  })
+
+  it('a ação rápida Notificações abre o drawer de notificações', async () => {
+    const user = userEvent.setup()
+    setToken('mock-token-1')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
+      http.get(`${API_URL}/wallets/me`, () =>
+        HttpResponse.json({ userId: 1, balance: 10.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 0.0, received: 0.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, () => HttpResponse.json([])),
+      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
+    )
+    const queryClient = createAppQueryClient({ retry: false })
+    render(
+      <AppProviders queryClient={queryClient}>
+        <MemoryRouter>
+          <NotificationsDrawer />
+          <DashboardPage />
+        </MemoryRouter>
+      </AppProviders>,
+    )
+
+    const actions = await screen.findByRole('navigation', {
+      name: 'Ações rápidas',
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(
+      within(actions).getByRole('button', { name: 'Notificações' }),
+    )
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Notificações' }),
+    ).toBeInTheDocument()
   })
 
   it('exibe estado de carregando e estado vazio quando não há movimentações', async () => {

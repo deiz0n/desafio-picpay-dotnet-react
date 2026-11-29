@@ -1,6 +1,4 @@
-import { useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -8,12 +6,13 @@ import { useAuth } from '@/features/auth/auth-context'
 import { formatMonthYear, formatShortDateTime } from '@/lib/date'
 import { formatBRL, reaisToCents } from '@/lib/money'
 import { useRecentTransactions, useTransactionsSummary, useWallet } from './api'
+import { BalanceCard } from './balance-card'
+import { QuickActions } from './quick-actions'
 
 const money = (value: number) => formatBRL(reaisToCents(value))
 
 export function DashboardPage() {
   const { user } = useAuth()
-  const [showBalance, setShowBalance] = useState(true)
   const wallet = useWallet()
   const summary = useTransactionsSummary()
   const transactions = useRecentTransactions()
@@ -46,27 +45,16 @@ export function DashboardPage() {
 
   return (
     <div className="grid gap-4">
-      <Card>
-        <CardHeader>
-          <h2 className="font-medium">Saldo disponível</h2>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-4">
-          <p className="text-3xl font-semibold tabular-nums">
-            {showBalance ? money(wallet.data.balance) : '••••••'}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => setShowBalance(!showBalance)}
-          >
-            {showBalance ? 'Ocultar saldo' : 'Mostrar saldo'}
-          </Button>
-          {user?.type === 'common' && (
-            <Button asChild>
-              <Link to="/transferir">Nova transferência</Link>
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
+        <BalanceCard balance={wallet.data.balance} />
+        {user ? (
+          <Card className="justify-center md:h-full">
+            <CardContent>
+              <QuickActions userType={user.type} />
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
       <Card>
         <CardHeader>
           <h2 className="font-medium">

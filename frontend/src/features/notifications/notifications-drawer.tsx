@@ -7,6 +7,7 @@ import { formatShortDateTime } from '@/lib/date'
 import { formatBRL, reaisToCents } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { isApiError } from '@/shared/api/api-error'
+import { useNotificationsDrawer } from './drawer-context'
 import { useNotifications } from './hooks'
 
 function buildBellLabel(unreadCount: number): string {
@@ -30,7 +31,10 @@ function resolveReadErrorMessage(error: unknown): string {
 }
 
 export function NotificationsDrawer() {
-  const [open, setOpen] = useState(false)
+  const [localOpen, setLocalOpen] = useState(false)
+  const shared = useNotificationsDrawer()
+  const open = shared?.open ?? localOpen
+  const setOpen = shared?.setOpen ?? setLocalOpen
   const {
     items,
     unreadCount,

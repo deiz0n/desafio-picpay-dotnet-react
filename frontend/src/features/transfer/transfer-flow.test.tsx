@@ -150,7 +150,11 @@ describe('fluxo integrado de transferência', () => {
       expect(
         await screen.findByText('R$ 1.500,00', { normalizer }),
       ).toBeInTheDocument()
-      await user.click(screen.getByRole('link', { name: 'Nova transferência' }))
+      await user.click(
+        within(
+          screen.getByRole('navigation', { name: 'Ações rápidas' }),
+        ).getByRole('link', { name: 'Transferir' }),
+      )
       await fillAndReview(user, recipient.search, recipient.name)
       await user.click(
         screen.getByRole('button', { name: 'Confirmar transferência' }),
@@ -200,7 +204,11 @@ describe('fluxo integrado de transferência', () => {
     )
     renderAt('/')
     await screen.findByText('R$ 1.500,00', { normalizer })
-    await user.click(screen.getByRole('link', { name: 'Nova transferência' }))
+    await user.click(
+      within(
+        screen.getByRole('navigation', { name: 'Ações rápidas' }),
+      ).getByRole('link', { name: 'Transferir' }),
+    )
     await fillAndReview(user, BRUNO.search, BRUNO.name)
     await user.click(
       screen.getByRole('button', { name: 'Confirmar transferência' }),
@@ -272,7 +280,11 @@ describe('fluxo integrado de transferência', () => {
       )
       renderAt('/')
       await screen.findByText('R$ 1.500,00', { normalizer })
-      await user.click(screen.getByRole('link', { name: 'Nova transferência' }))
+      await user.click(
+        within(
+          screen.getByRole('navigation', { name: 'Ações rápidas' }),
+        ).getByRole('link', { name: 'Transferir' }),
+      )
       await fillAndReview(user, BRUNO.search, BRUNO.name)
       await user.click(
         screen.getByRole('button', { name: 'Confirmar transferência' }),

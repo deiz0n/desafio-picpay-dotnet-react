@@ -2,6 +2,7 @@ import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { ThemeProvider } from '@/components/theme/theme-provider'
 import { AuthProvider } from '@/features/auth/auth-provider'
+import { NotificationsDrawerProvider } from '@/features/notifications/drawer-provider'
 import { createAppQueryClient } from '@/shared/api/query-client'
 
 interface AppProvidersProps {
@@ -19,7 +20,9 @@ export function AppProviders({
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <NotificationsDrawerProvider>{children}</NotificationsDrawerProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
   )

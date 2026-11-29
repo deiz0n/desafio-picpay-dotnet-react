@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
@@ -77,7 +77,9 @@ describe('fluxo integrado de notificações no cabeçalho', () => {
     renderApp('/')
 
     expect(
-      await screen.findByRole('button', { name: 'Notificações' }),
+      await within(screen.getByRole('banner')).findByRole('button', {
+        name: 'Notificações',
+      }),
     ).toBeInTheDocument()
 
     serverList = [NEW_NOTIFICATION, READ_NOTIFICATION]
@@ -168,9 +170,12 @@ describe('fluxo integrado de notificações no cabeçalho', () => {
     firstMount.unmount()
 
     const secondMount = renderApp('/')
-    const cleanBell = await screen.findByRole('button', {
-      name: 'Notificações',
-    })
+    const cleanBell = await within(screen.getByRole('banner')).findByRole(
+      'button',
+      {
+        name: 'Notificações',
+      },
+    )
     await user.click(cleanBell)
     expect(
       await screen.findByRole('dialog', { name: 'Notificações' }),
@@ -197,7 +202,9 @@ describe('fluxo integrado de notificações no cabeçalho', () => {
       expect(screen.queryByText('Não lida')).not.toBeInTheDocument()
     })
     await user.keyboard('{Escape}')
-    await screen.findByRole('button', { name: 'Notificações' })
+    await within(screen.getByRole('banner')).findByRole('button', {
+      name: 'Notificações',
+    })
     thirdMount.unmount()
 
     forceNotFound = false

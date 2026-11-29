@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { getApiBaseUrl } from '@/shared/api/http-client'
@@ -51,7 +51,9 @@ describe('App', () => {
       screen.getByRole('navigation', { name: 'Principal' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Nova transferência' }),
+      within(
+        screen.getByRole('navigation', { name: 'Ações rápidas' }),
+      ).getByRole('link', { name: 'Transferir' }),
     ).toHaveAttribute('href', '/transferir')
     expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument()
   })

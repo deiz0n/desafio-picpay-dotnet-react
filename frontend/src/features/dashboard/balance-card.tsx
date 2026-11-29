@@ -13,7 +13,7 @@ export function BalanceCard({ balance }: { balance: number }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="relative overflow-hidden rounded-2xl bg-linear-to-br from-hero-from to-hero-to p-6 text-hero-foreground shadow-lg shadow-primary/20"
+      className="relative h-full overflow-hidden rounded-2xl bg-linear-to-br from-hero-from to-hero-to p-6 text-hero-foreground shadow-lg shadow-primary/20"
     >
       {/* Círculos decorativos: só textura, por isso aria-hidden. */}
       <span

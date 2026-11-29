@@ -112,6 +112,11 @@ describe('DashboardPage', () => {
 
     // Entrada em cascata (ADR 0021): cada bloco anima com motion-safe e entra
     // um pouco depois do anterior.
+    // O card de saldo ocupa a célula inteira: mesma altura que as ações rápidas.
+    expect(
+      screen.getByRole('region', { name: 'Saldo disponível' }),
+    ).toHaveClass('h-full')
+
     const blocks = [
       screen.getByRole('region', { name: 'Saldo disponível' }),
       screen.getByRole('navigation', { name: 'Ações rápidas' }),

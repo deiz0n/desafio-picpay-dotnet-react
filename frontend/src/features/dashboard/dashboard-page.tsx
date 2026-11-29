@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ENTER_ANIMATION, staggerStyle } from '@/lib/motion'
+import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/auth-context'
 import { useRecentTransactions, useTransactionsSummary, useWallet } from './api'
@@ -76,7 +77,8 @@ function Stagger({ index, children }: { index: number; children: ReactNode }) {
   return (
     <div
       data-stagger
-      className={ENTER_ANIMATION}
+      // h-full: o wrapper não pode encolher o card dentro da célula da grid.
+      className={cn('h-full', ENTER_ANIMATION)}
       style={staggerStyle(index, 80)}
     >
       {children}

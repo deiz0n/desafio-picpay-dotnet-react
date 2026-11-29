@@ -4,6 +4,8 @@ export interface TransactionDayGroup {
   /** Dia local no formato AAAA-MM-DD (estável para `key` do React). */
   key: string
   label: string
+  /** Posição do primeiro item do grupo na lista inteira. */
+  startIndex: number
   items: TransactionItem[]
 }
 
@@ -40,7 +42,7 @@ export function groupTransactionsByDay(
   )
 
   const groups: TransactionDayGroup[] = []
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const date = new Date(item.createdAt)
     const key = localDayKey(date)
     const last = groups.at(-1)
@@ -56,7 +58,7 @@ export function groupTransactionsByDay(
           : date.getFullYear() === now.getFullYear()
             ? DAY_MONTH.format(date)
             : DAY_MONTH_YEAR.format(date)
-    groups.push({ key, label, items: [item] })
+    groups.push({ key, label, startIndex: index, items: [item] })
   }
   return groups
 }

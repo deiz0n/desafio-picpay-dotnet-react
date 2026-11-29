@@ -36,6 +36,8 @@ describe('groupTransactionsByDay', () => {
     ])
     expect(groups[0]?.items.map((item) => item.id)).toEqual([5, 4])
     expect(groups[1]?.items.map((item) => item.id)).toEqual([3])
+    // Posição do 1º item de cada grupo na lista inteira (para a cascata).
+    expect(groups.map((group) => group.startIndex)).toEqual([0, 2, 3, 4])
   })
 
   it('mostra o ano quando o dia é de outro ano', () => {

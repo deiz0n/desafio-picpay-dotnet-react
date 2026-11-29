@@ -115,11 +115,11 @@ export function TransactionList({
                   {group.label}
                 </h3>
                 <ul className="divide-y divide-border">
-                  {group.items.map((transaction) => (
+                  {group.items.map((transaction, position) => (
                     <TransactionRow
                       key={transaction.id}
                       transaction={transaction}
-                      index={transactions.indexOf(transaction)}
+                      index={group.startIndex + position}
                     />
                   ))}
                 </ul>

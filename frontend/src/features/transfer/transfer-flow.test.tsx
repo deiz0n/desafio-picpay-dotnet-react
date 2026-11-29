@@ -75,7 +75,10 @@ async function fillAndReview(
 describe('fluxo integrado de transferência', () => {
   beforeEach(() => {
     setToken('mock-token-1')
-    mswServer.use(http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA)))
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA)),
+      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
+    )
   })
 
   it.each([BRUNO, PADARIA])(

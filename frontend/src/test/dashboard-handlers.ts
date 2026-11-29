@@ -21,4 +21,5 @@ export const dashboardHandlers = [
       },
     ]),
   ),
+  http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
 ]

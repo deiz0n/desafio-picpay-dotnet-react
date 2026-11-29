@@ -99,7 +99,7 @@ export async function httpRequest<T>(
     return JSON.parse(text) as T
   }
 
-  if (response.status === 401 && hadToken) {
+  if (response.status === 401 && hadToken && getToken() === token) {
     notifyUnauthorized()
   }
 

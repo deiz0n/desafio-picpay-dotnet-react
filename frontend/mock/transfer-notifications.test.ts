@@ -298,6 +298,21 @@ describe('endpoints de transferência e notificações (/transfer, /notification
       read: true,
     })
 
+    const persistedAfterPatch = JSON.parse(fs.readFileSync(dbPath, 'utf-8'))
+    const savedNotif3 = persistedAfterPatch.notifications.find(
+      (n: { id: number }) => n.id === 3,
+    )
+    expect(savedNotif3.read).toBe(true)
+
+    const reloadList = await fetch(`${baseUrl}/notifications`, {
+      headers: { Authorization: 'Bearer mock-token-1' },
+    })
+    const reloadedItems = (await reloadList.json()) as Array<{
+      id: number
+      read: boolean
+    }>
+    expect(reloadedItems.find((n) => n.id === 3)?.read).toBe(true)
+
     const otherUserNotif = await fetch(`${baseUrl}/notifications/2`, {
       method: 'PATCH',
       headers: {

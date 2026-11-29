@@ -4,6 +4,7 @@ import { ThemeToggle } from '@/components/theme/theme-toggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
+import { NotificationsDrawer } from '@/features/notifications/notifications-drawer'
 import { cn } from '@/lib/utils'
 
 function navLinkClassName({ isActive }: { isActive: boolean }) {
@@ -55,6 +56,8 @@ export function AppHeader() {
               ) : null}
             </div>
           ) : null}
+
+          {isAuthenticated ? <NotificationsDrawer /> : null}
 
           <ThemeToggle />
 

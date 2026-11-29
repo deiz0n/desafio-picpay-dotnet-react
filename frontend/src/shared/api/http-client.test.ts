@@ -8,6 +8,40 @@ import { setToken } from './token-storage'
 const API_URL = getApiBaseUrl()
 
 describe('http-client', () => {
+  it('não encerra uma sessão nova por um 401 atrasado da sessão anterior', async () => {
+    setToken('mock-token-1')
+    const listener = vi.fn()
+    const unsubscribe = onUnauthorized(listener)
+    let release = () => {}
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let start = () => {}
+    const started = new Promise<void>((resolve) => {
+      start = resolve
+    })
+    mswServer.use(
+      http.patch(`${API_URL}/notifications/1`, async () => {
+        start()
+        await pending
+        return new HttpResponse(null, { status: 401 })
+      }),
+    )
+    const response = expect(
+      httpClient.patch('/notifications/1', { read: true }),
+    ).rejects.toMatchObject({ status: 401 })
+    try {
+      await started
+      setToken('mock-token-2')
+      release()
+      await response
+      expect(listener).not.toHaveBeenCalled()
+    } finally {
+      release()
+      unsubscribe()
+    }
+  })
+
   it('envia Authorization Bearer quando há token e devolve JSON em respostas 200/201', async () => {
     setToken('mock-token-1')
     let receivedAuth: string | null = null

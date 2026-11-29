@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
@@ -9,6 +9,7 @@ import { createAppQueryClient } from '@/shared/api/query-client'
 import { getToken, setToken } from '@/shared/api/token-storage'
 import { mswServer } from '@/test/msw'
 import { AppHeader } from './app-header'
+import { BottomNav } from './bottom-nav'
 
 const API_URL = getApiBaseUrl()
 
@@ -28,20 +29,31 @@ const MERCHANT_USER = {
   type: 'merchant' as const,
 }
 
-function renderHeader(initialPath = '/') {
+// O shell real tem o cabeçalho e a barra inferior; o jsdom não aplica media
+// queries, então as duas navegações existem no DOM ao mesmo tempo.
+function renderShell(initialPath = '/') {
   const queryClient = createAppQueryClient({ retry: false })
   return render(
     <AppProviders queryClient={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>
         <AppHeader />
+        <BottomNav />
       </MemoryRouter>
     </AppProviders>,
   )
 }
 
-describe('AppHeader', () => {
-  it('exibe apenas marca e ThemeToggle quando deslogado; quando logado comum mostra Início, Transferir, Perfil, nome e botão Sair', async () => {
-    const { unmount } = renderHeader('/login')
+function mockSession(user: typeof COMMON_USER | typeof MERCHANT_USER) {
+  setToken(`mock-token-${user.id}`)
+  mswServer.use(
+    http.get(`${API_URL}/users/me`, () => HttpResponse.json(user)),
+    http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
+  )
+}
+
+describe('AppHeader e BottomNav', () => {
+  it('deslogado: mostra só a marca e o botão de tema, sem navegações nem menu da conta', () => {
+    renderShell('/login')
 
     expect(
       screen.getByRole('heading', { name: 'DuduPay', level: 1 }),
@@ -53,71 +65,105 @@ describe('AppHeader', () => {
       screen.queryByRole('navigation', { name: 'Principal' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Sair' }),
+      screen.queryByRole('navigation', { name: 'Navegação inferior' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /menu da conta/i }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /^Notificações/ }),
     ).not.toBeInTheDocument()
-
-    unmount()
-
-    setToken('mock-token-1')
-    mswServer.use(
-      http.get(`${API_URL}/users/me`, () => HttpResponse.json(COMMON_USER)),
-      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
-    )
-
-    renderHeader('/')
-
-    const nav = await screen.findByRole('navigation', { name: 'Principal' })
-    expect(nav).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute(
-      'href',
-      '/',
-    )
-    expect(screen.getByRole('link', { name: 'Transferir' })).toHaveAttribute(
-      'href',
-      '/transferir',
-    )
-    expect(screen.getByRole('link', { name: 'Perfil' })).toHaveAttribute(
-      'href',
-      '/perfil',
-    )
-    expect(screen.getByText('Ana Souza')).toBeInTheDocument()
-    expect(screen.queryByText('Lojista')).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: /^Notificações/ }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
   })
 
-  it('oculta link Transferir e exibe selo Lojista quando o usuário logado é merchant, e encerra a sessão ao clicar em Sair', async () => {
+  it('comum: navegações principal e inferior com Início, Transferir e Perfil, rota ativa marcada e menu da conta com avatar', async () => {
     const user = userEvent.setup()
-    setToken('mock-token-4')
-    mswServer.use(
-      http.get(`${API_URL}/users/me`, () => HttpResponse.json(MERCHANT_USER)),
-      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
-    )
+    mockSession(COMMON_USER)
 
-    renderHeader('/')
+    renderShell('/')
 
-    await screen.findByRole('navigation', { name: 'Principal' })
-    expect(screen.getByText('Padaria do Zé')).toBeInTheDocument()
-    expect(screen.getByText('Lojista')).toBeInTheDocument()
+    const principal = await screen.findByRole('navigation', {
+      name: 'Principal',
+    })
+    const inferior = screen.getByRole('navigation', {
+      name: 'Navegação inferior',
+    })
+
+    for (const nav of [principal, inferior]) {
+      const inicio = within(nav).getByRole('link', { name: 'Início' })
+      expect(inicio).toHaveAttribute('href', '/')
+      expect(inicio).toHaveAttribute('aria-current', 'page')
+      expect(
+        within(nav).getByRole('link', { name: 'Transferir' }),
+      ).toHaveAttribute('href', '/transferir')
+      expect(within(nav).getByRole('link', { name: 'Perfil' })).toHaveAttribute(
+        'href',
+        '/perfil',
+      )
+    }
+
     expect(
       screen.getByRole('button', { name: /^Notificações/ }),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('link', { name: 'Transferir' }),
-    ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    const trigger = screen.getByRole('button', {
+      name: 'Abrir menu da conta de Ana Souza',
+    })
+    expect(within(trigger).getByText('AS')).toBeInTheDocument()
+
+    await user.click(trigger)
+
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText('Ana Souza')).toBeInTheDocument()
+    expect(within(menu).getByText('ana@dudupay.test')).toBeInTheDocument()
+    expect(within(menu).queryByText('Lojista')).not.toBeInTheDocument()
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Perfil' }),
+    ).toHaveAttribute('href', '/perfil')
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Sair' }),
+    ).toBeInTheDocument()
+  })
+
+  it('lojista: sem Transferir em nenhuma navegação, selo Lojista no menu e Sair encerra a sessão', async () => {
+    const user = userEvent.setup()
+    mockSession(MERCHANT_USER)
+
+    renderShell('/perfil')
+
+    const principal = await screen.findByRole('navigation', {
+      name: 'Principal',
+    })
+    const inferior = screen.getByRole('navigation', {
+      name: 'Navegação inferior',
+    })
+    for (const nav of [principal, inferior]) {
+      expect(
+        within(nav).queryByRole('link', { name: 'Transferir' }),
+      ).not.toBeInTheDocument()
+      expect(within(nav).getByRole('link', { name: 'Perfil' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+    }
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Abrir menu da conta de Padaria do Zé',
+      }),
+    )
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText('Lojista')).toBeInTheDocument()
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Sair' }))
 
     await waitFor(() => {
       expect(getToken()).toBeNull()
     })
     expect(
       screen.queryByRole('navigation', { name: 'Principal' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Navegação inferior' }),
     ).not.toBeInTheDocument()
   })
 })

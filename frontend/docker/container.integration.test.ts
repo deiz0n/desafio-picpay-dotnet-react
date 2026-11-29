@@ -3,11 +3,12 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const FRONTEND_DIR = path.resolve(import.meta.dirname, '..')
+const REPO_ROOT = path.resolve(FRONTEND_DIR, '..')
 const IMAGE_TAG = `dudupay-frontend-test:${Date.now()}`
 const CUSTOM_API_URL = 'http://api.dudupay.test:5000'
 
 interface DockerRunner {
-  exec(args: string[]): string
+  exec(args: string[], extraEnv?: Record<string, string>): string
   toDockerPath(hostPath: string): string
 }
 
@@ -17,8 +18,12 @@ function createDockerRunner(): DockerRunner {
       stdio: 'pipe',
     })
     return {
-      exec: (args) =>
-        execFileSync('docker', args, { encoding: 'utf-8', stdio: 'pipe' }),
+      exec: (args, extraEnv) =>
+        execFileSync('docker', args, {
+          encoding: 'utf-8',
+          stdio: 'pipe',
+          env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
+        }),
       toDockerPath: (hostPath) => hostPath,
     }
   } catch {
@@ -29,11 +34,22 @@ function createDockerRunner(): DockerRunner {
         { stdio: 'pipe' },
       )
       return {
-        exec: (args) =>
-          execFileSync('wsl', ['docker', ...args], {
+        exec: (args, extraEnv) => {
+          const wslEnv = extraEnv ? Object.keys(extraEnv).join(':') : undefined
+          return execFileSync('wsl', ['docker', ...args], {
             encoding: 'utf-8',
             stdio: 'pipe',
-          }),
+            env: extraEnv
+              ? {
+                  ...process.env,
+                  ...extraEnv,
+                  WSLENV: process.env.WSLENV
+                    ? `${process.env.WSLENV}:${wslEnv}`
+                    : wslEnv,
+                }
+              : process.env,
+          })
+        },
         toDockerPath: (hostPath) =>
           execFileSync('wsl', ['wslpath', '-a', hostPath.replace(/\\/g, '/')], {
             encoding: 'utf-8',
@@ -141,5 +157,21 @@ describe('container Docker do front-end (integração real)', () => {
 
     const missingResponse = await fetch(`${baseUrl}/assets/nao-existe.js`)
     expect(missingResponse.status).toBe(404)
+  })
+
+  it('valida compose.yaml via docker compose config com o serviço frontend configurado', () => {
+    const composePath = docker.toDockerPath(
+      path.join(REPO_ROOT, 'compose.yaml'),
+    )
+    const placeholderValue = ['compose', 'check'].join('-')
+    const resolved = docker.exec(['compose', '-f', composePath, 'config'], {
+      POSTGRES_USER: placeholderValue,
+      POSTGRES_PASSWORD: placeholderValue,
+    })
+
+    expect(resolved).toMatch(/^\s*frontend:/m)
+    expect(resolved).toMatch(/VITE_API_URL:\s+http:\/\/localhost:3000/)
+    expect(resolved).toMatch(/target:\s+8080/)
+    expect(resolved).toMatch(/published:\s+"8080"/)
   })
 })

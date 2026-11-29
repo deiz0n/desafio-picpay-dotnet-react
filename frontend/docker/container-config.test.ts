@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const FRONTEND_DIR = path.resolve(import.meta.dirname, '..')
+const REPO_ROOT = path.resolve(FRONTEND_DIR, '..')
 
 describe('configuração do container do front-end', () => {
   it('define Dockerfile multi-stage com Node 24 para build, ARG VITE_API_URL e Nginx não-root na porta 8080', () => {
@@ -59,5 +60,32 @@ describe('configuração do container do front-end', () => {
       /location\s*=\s*\/index\.html\s*\{[\s\S]*Cache-Control\s+"no-cache"/,
     )
     expect(content).toMatch(/try_files\s+\$uri\s+\$uri\/\s+\/index\.html;/)
+  })
+
+  it('integra o serviço frontend no compose.yaml independente do postgres, com healthcheck e variáveis no .env.example', () => {
+    const composeContent = fs.readFileSync(
+      path.join(REPO_ROOT, 'compose.yaml'),
+      'utf-8',
+    )
+    const frontendSectionMatch = composeContent.match(
+      /^ {2}frontend:\r?\n([\s\S]*?)(?=^ {2}\w+:|^volumes:|(?![\s\S]))/m,
+    )
+    expect(frontendSectionMatch).not.toBeNull()
+
+    const frontendBlock = frontendSectionMatch![1]!
+    expect(frontendBlock).toMatch(/context:\s+\.\/frontend/)
+    expect(frontendBlock).toMatch(
+      /VITE_API_URL:\s+\$\{VITE_API_URL:-http:\/\/localhost:3000\}/,
+    )
+    expect(frontendBlock).toMatch(/\$\{FRONTEND_PORT:-8080\}:8080/)
+    expect(frontendBlock).toMatch(/http:\/\/127\.0\.0\.1:8080\/healthz/)
+    expect(frontendBlock).not.toMatch(/depends_on:/)
+
+    const envExample = fs.readFileSync(
+      path.join(REPO_ROOT, '.env.example'),
+      'utf-8',
+    )
+    expect(envExample).toMatch(/FRONTEND_PORT=8080/)
+    expect(envExample).toMatch(/VITE_API_URL=http:\/\/localhost:3000/)
   })
 })

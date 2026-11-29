@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/10-container-frontend` · PR pendente
+- **Branch / PR:** `feat/10-container-frontend` · [#13](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/13)
 - **Item do roadmap:** F9 — Container do front no `docker compose`
 - **ADRs:** [0008 — SPA e rotas](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0013 — Testes do front](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md)
 
@@ -79,4 +79,4 @@ Nenhuma migration ou alteração no serviço `postgres`.
 
 ## Histórico
 
-- 2026-11-28: entregue via `/goal` (PR pendente).
+- 2026-11-28: entregue via `/goal` ([#13](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/13)).

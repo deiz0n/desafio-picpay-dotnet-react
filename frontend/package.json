@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:docker": "vitest run --config vitest.docker.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
     "lint": "eslint .",

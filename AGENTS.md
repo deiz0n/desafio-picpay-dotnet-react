@@ -80,11 +80,13 @@ Skill: [`.agents/skills/goal/SKILL.md`](.agents/skills/goal/SKILL.md). Também p
 | Restaurar seed do mock (`frontend/mock/db.json`) | `npm run mock:reset` |
 | Testes (todos) | `npm test` (Vitest) |
 | Testes filtrados | `npm test -- <trecho do arquivo ou do nome>` |
+| Testes do container Docker | `npm run test:docker` (exige Docker rodando) |
 | Testes em modo observação | `npm run test:watch` |
 | Tipos | `npm run typecheck` |
 | Lint | `npm run lint` |
 | Formatação (verificar / aplicar) | `npm run format:check` / `npm run format` |
 | Build | `npm run build` |
+| Subir container do front (`http://localhost:8080`, na raiz do repo) | `docker compose up -d frontend` |
 
 Antes de concluir uma fatia do front: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` e `npm run build` verdes.
 

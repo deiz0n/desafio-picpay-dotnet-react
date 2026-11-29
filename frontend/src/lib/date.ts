@@ -33,3 +33,17 @@ export function formatShortDateTime(isoString: string): string {
   }
   return SHORT_DATE_TIME_FORMATTER.format(new Date(timestamp))
 }
+
+const TIME_FORMATTER = new Intl.DateTimeFormat('pt-BR', {
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Só a hora local (HH:mm): o dia já aparece no cabeçalho do grupo. */
+export function formatTime(isoString: string): string {
+  const timestamp = Date.parse(isoString)
+  if (Number.isNaN(timestamp)) {
+    return isoString
+  }
+  return TIME_FORMATTER.format(new Date(timestamp))
+}

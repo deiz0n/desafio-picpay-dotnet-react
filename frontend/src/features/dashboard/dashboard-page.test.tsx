@@ -88,13 +88,27 @@ describe('DashboardPage', () => {
     expect(
       await screen.findByText('R$ 1.500,00', { normalizer }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/novembro de 2026/i)).toBeInTheDocument()
-    expect(screen.getByText('+ R$ 320,00', { normalizer })).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: /novembro de 2026/i })
     expect(
-      screen.getAllByText('− R$ 35,90', { normalizer }).length,
-    ).toBeGreaterThanOrEqual(1)
+      within(summary).getByText('+ R$ 320,00', { normalizer }),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).getByText('− R$ 35,90', { normalizer }),
+    ).toBeInTheDocument()
+    expect(within(summary).getByText('Saldo do mês')).toBeInTheDocument()
+    expect(
+      within(summary).getByText('+ R$ 284,10', { normalizer }),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).getByRole('img', {
+        name: 'Recebido 90% e enviado 10% da movimentação do mês',
+      }),
+    ).toBeInTheDocument()
 
-    const list = screen.getByRole('list', { name: 'Últimas movimentações' })
+    const list = screen.getByRole('region', { name: 'Últimas movimentações' })
+    // Um cabeçalho por dia (o texto exato depende do fuso: provado em group-by-day.test).
+    expect(within(list).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(within(list).getAllByRole('list')).toHaveLength(3)
 
     const receivedItem = within(list).getByRole('listitem', {
       name: /Carla Dias/,
@@ -173,6 +187,11 @@ describe('DashboardPage', () => {
     ).not.toBeInTheDocument()
     expect(within(balanceCard).getByText('••••••')).toBeInTheDocument()
     expect(within(balanceCard).getByText('Saldo oculto')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', {
+        name: 'Recebido 100% e enviado 0% da movimentação do mês',
+      }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Mostrar saldo' }))
     expect(screen.getByText('R$ 3.500,00', { normalizer })).toBeInTheDocument()
@@ -232,12 +251,26 @@ describe('DashboardPage', () => {
 
     renderDashboard()
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Carregando dados da conta…',
-    )
+    const loading = screen.getByRole('status')
+    expect(loading).toHaveTextContent('Carregando dados da conta…')
+    // Skeletons no formato dos cards (decorativos: aria-hidden).
+    expect(
+      loading.querySelectorAll('[data-slot="skeleton"]').length,
+    ).toBeGreaterThanOrEqual(3)
 
     expect(
       await screen.findByText('Nenhuma movimentação registrada até o momento.'),
+    ).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: /novembro de 2026/i })
+    expect(
+      within(summary).getByText('Sem movimentação neste mês.'),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).queryByRole('img', { name: /da movimentação do mês/ }),
+    ).not.toBeInTheDocument()
+    expect(within(summary).getByText('Saldo do mês')).toBeInTheDocument()
+    expect(
+      within(summary).getByText('R$ 0,00', { normalizer }),
     ).toBeInTheDocument()
   })
 

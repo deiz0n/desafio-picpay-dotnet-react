@@ -164,13 +164,14 @@ describe('fluxo integrado de transferência', () => {
       expect(
         await screen.findByText('R$ 1.489,50', { normalizer }),
       ).toBeInTheDocument()
+      const summary = screen.getByRole('region', { name: /^Resumo de / })
       expect(
-        screen.getByText('Enviado: − R$ 46,40', { normalizer }),
+        within(summary).getByText('− R$ 46,40', { normalizer }),
       ).toBeInTheDocument()
       expect(
-        screen.getByText('+ R$ 320,00', { normalizer }),
+        within(summary).getByText('+ R$ 320,00', { normalizer }),
       ).toBeInTheDocument()
-      const list = screen.getByRole('list', { name: 'Últimas movimentações' })
+      const list = screen.getByRole('region', { name: 'Últimas movimentações' })
       const sent = within(list).getByRole('listitem', { name: recipient.name })
       expect(within(sent).getByText('Enviado')).toBeInTheDocument()
       expect(

@@ -55,12 +55,16 @@ describe('AppHeader', () => {
     expect(
       screen.queryByRole('button', { name: 'Sair' }),
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Notificações/ }),
+    ).not.toBeInTheDocument()
 
     unmount()
 
     setToken('mock-token-1')
     mswServer.use(
       http.get(`${API_URL}/users/me`, () => HttpResponse.json(COMMON_USER)),
+      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
     )
 
     renderHeader('/')
@@ -81,6 +85,9 @@ describe('AppHeader', () => {
     )
     expect(screen.getByText('Ana Souza')).toBeInTheDocument()
     expect(screen.queryByText('Lojista')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /^Notificações/ }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument()
   })
 
@@ -89,6 +96,7 @@ describe('AppHeader', () => {
     setToken('mock-token-4')
     mswServer.use(
       http.get(`${API_URL}/users/me`, () => HttpResponse.json(MERCHANT_USER)),
+      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
     )
 
     renderHeader('/')
@@ -96,6 +104,9 @@ describe('AppHeader', () => {
     await screen.findByRole('navigation', { name: 'Principal' })
     expect(screen.getByText('Padaria do Zé')).toBeInTheDocument()
     expect(screen.getByText('Lojista')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /^Notificações/ }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Transferir' }),
     ).not.toBeInTheDocument()

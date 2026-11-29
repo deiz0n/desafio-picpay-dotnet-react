@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { delay, http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AppProviders } from '@/app/providers'
@@ -99,16 +99,20 @@ describe('NotificationsDrawer', () => {
       },
     ]
 
+    let resolvePatch!: () => void
+    const patchGate = new Promise<void>((resolve) => {
+      resolvePatch = resolve
+    })
+
     mswServer.use(
       http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
       http.get(`${API_URL}/notifications`, () => HttpResponse.json(items)),
       http.patch(`${API_URL}/notifications/1`, async () => {
-        await delay(60)
+        await patchGate
         items = items.map((n) => (n.id === 1 ? { ...n, read: true } : n))
         return HttpResponse.json(items[0])
       }),
-      http.post(`${API_URL}/notifications/read-all`, async () => {
-        await delay(40)
+      http.post(`${API_URL}/notifications/read-all`, () => {
         items = items.map((n) => ({ ...n, read: true }))
         return new HttpResponse(null, { status: 204 })
       }),
@@ -134,6 +138,7 @@ describe('NotificationsDrawer', () => {
     )
 
     expect(markAllButton).toBeDisabled()
+    resolvePatch()
 
     await waitFor(() => {
       expect(within(brunoItem).getByText('Lida')).toBeInTheDocument()
@@ -164,12 +169,16 @@ describe('NotificationsDrawer', () => {
     const user = userEvent.setup()
     let failGet = true
     let listItems: (typeof UNREAD_NOTIFICATION)[] = []
+    let releaseFirstGet!: () => void
+    const firstGetGate = new Promise<void>((resolve) => {
+      releaseFirstGet = resolve
+    })
 
     mswServer.use(
       http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
       http.get(`${API_URL}/notifications`, async () => {
-        await delay(30)
         if (failGet) {
+          await firstGetGate
           return HttpResponse.json(
             {
               type: 'https://dudupay.local/errors/internal_error',
@@ -212,6 +221,8 @@ describe('NotificationsDrawer', () => {
     expect(
       await screen.findByText('Carregando notificações…'),
     ).toBeInTheDocument()
+
+    releaseFirstGet()
 
     const errorAlert = await screen.findByRole('alert')
     expect(errorAlert).toHaveTextContent('Não foi possível carregar')

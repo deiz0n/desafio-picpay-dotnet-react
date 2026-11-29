@@ -33,7 +33,7 @@ Não crie para detalhes de implementação locais, nomes de variáveis ou escolh
 | [0006](0006-fluxo-goal-com-testes-embutidos.md) | Substituir o fluxo SDD pelo `/goal` com testes embutidos | accepted | — |
 | [0007](0007-xunit-com-testcontainers.md) | Testes com xUnit, WebApplicationFactory e Postgres via Testcontainers | accepted | — |
 | [0008](0008-spa-react-vite-typescript-com-react-router.md) | Adotar SPA React + Vite + TypeScript com react-router-dom | accepted | — |
-| [0009](0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) | UI com Tailwind v4, shadcn/ui e identidade visual DuduPay | accepted | — |
+| [0009](0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) | UI com Tailwind v4, shadcn/ui e identidade visual DuduPay | accepted (densidade superseded by [0020](0020-dashboard-denso-no-desktop-e-enxuto-no-celular.md)) | — |
 | [0010](0010-formularios-com-react-hook-form-e-zod.md) | Formulários com React Hook Form e Zod | accepted | — |
 | [0011](0011-estado-de-servidor-com-tanstack-query.md) | Estado de servidor com TanStack Query | accepted | — |
 | [0012](0012-mock-da-api-com-json-server-e-wrapper.md) | Mockar a API com json-server e um wrapper com as regras | accepted | — |
@@ -44,6 +44,8 @@ Não crie para detalhes de implementação locais, nomes de variáveis ou escolh
 | [0017](0017-dinheiro-em-decimal-e-numeric.md) | Representar dinheiro com `decimal` e `NUMERIC(15,2)` | accepted | [02](../specs/02-fundacao-backend-cadastro.md) |
 | [0018](0018-hash-de-senha-com-passwordhasher.md) | Hash de senha com o `PasswordHasher<T>` do ASP.NET Core Identity | accepted | [02](../specs/02-fundacao-backend-cadastro.md) |
 | [0019](0019-result-e-unidade-de-trabalho-no-domain.md) | `Result` e `IUnidadeDeTrabalho` no projeto Domain | accepted | [02](../specs/02-fundacao-backend-cadastro.md) |
+| [0020](0020-dashboard-denso-no-desktop-e-enxuto-no-celular.md) | Dashboard denso no desktop e enxuto no celular | accepted | [11](../specs/11-redesign-e-animacoes.md) |
+| [0021](0021-animacoes-com-viewtransition-e-tw-animate-css.md) | Animações com `<ViewTransition>` do React e `tw-animate-css` | accepted | [11](../specs/11-redesign-e-animacoes.md) |
 
 ## Decisões pendentes (candidatas a ADR)
 

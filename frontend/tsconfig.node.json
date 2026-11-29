@@ -22,7 +22,9 @@
   },
   "include": [
     "vite.config.ts",
+    "vitest.docker.config.ts",
     "mock/**/*.ts",
+    "docker/**/*.ts",
     "src/lib/document.ts",
     "src/lib/money.ts"
   ]

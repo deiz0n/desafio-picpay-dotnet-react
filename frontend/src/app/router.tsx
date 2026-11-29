@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { AppHeader } from '@/app/app-header'
 import { BottomNav } from '@/app/bottom-nav'
+import { PageTransition } from '@/app/page-transition'
 import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
 import {
@@ -32,7 +33,9 @@ function AppShell() {
       <AppHeader />
       {/* pb-24 no celular: espaço para a barra inferior fixa não cobrir o fim da página. */}
       <main className="mx-auto max-w-5xl px-4 pt-6 pb-24 md:pb-10">
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
       <BottomNav />
     </div>

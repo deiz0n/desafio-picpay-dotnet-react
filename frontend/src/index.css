@@ -126,6 +126,32 @@
 }
 
 /*
+ * Transição de página com View Transitions (ADR 0021). O <PageTransition> põe
+ * as classes page-exit/page-enter nas páginas; aqui definimos como cada uma
+ * anima. A que sai some rápido; a que entra sobe um pouco e aparece.
+ */
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+::view-transition-old(.page-exit) {
+  animation: 120ms ease-in both page-fade-out;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 220ms ease-out 60ms both page-slide-in;
+}
+
+/*
  * Menos movimento (ADR 0021). O React não desliga animações sozinho: quem pede
  * prefers-reduced-motion não vê a transição de rota (View Transitions) e as
  * animações/transições CSS dos componentes terminam na hora.

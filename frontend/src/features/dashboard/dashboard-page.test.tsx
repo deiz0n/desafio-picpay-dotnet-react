@@ -110,6 +110,31 @@ describe('DashboardPage', () => {
     expect(within(list).getAllByRole('heading', { level: 3 })).toHaveLength(3)
     expect(within(list).getAllByRole('list')).toHaveLength(3)
 
+    // Entrada em cascata (ADR 0021): cada bloco anima com motion-safe e entra
+    // um pouco depois do anterior.
+    const blocks = [
+      screen.getByRole('region', { name: 'Saldo disponível' }),
+      screen.getByRole('navigation', { name: 'Ações rápidas' }),
+      summary,
+      list,
+    ].map((element) => element.closest('[data-stagger]'))
+    const delays = blocks.map((block) => {
+      expect(block).toHaveClass('motion-safe:animate-in')
+      return Number.parseInt((block as HTMLElement).style.animationDelay, 10)
+    })
+    expect(delays).toEqual([...delays].sort((a, b) => a - b))
+    expect(new Set(delays).size).toBe(delays.length)
+
+    const rows = within(list).getAllByRole('listitem')
+    for (const row of rows) {
+      expect(row).toHaveClass('motion-safe:animate-in')
+    }
+    expect(rows.map((row) => row.style.animationDelay)).toEqual([
+      '0ms',
+      '60ms',
+      '120ms',
+    ])
+
     const receivedItem = within(list).getByRole('listitem', {
       name: /Carla Dias/,
     })

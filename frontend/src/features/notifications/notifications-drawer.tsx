@@ -69,8 +69,10 @@ export function NotificationsDrawer() {
           <Bell className="size-4" aria-hidden="true" />
           {unreadCount > 0 ? (
             <span
+              // key = contador: um número novo remonta o selo e ele "salta" de novo.
+              key={unreadCount}
               aria-hidden="true"
-              className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground tabular-nums"
+              className="motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300 absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 font-semibold text-primary-foreground tabular-nums"
             >
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>

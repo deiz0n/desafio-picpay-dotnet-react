@@ -6,11 +6,19 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { formatTime } from '@/lib/date'
 import { getInitials } from '@/lib/initials'
 import { formatBRL, reaisToCents } from '@/lib/money'
+import { ENTER_ANIMATION, staggerStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import type { TransactionItem } from './api'
 import { groupTransactionsByDay } from './group-by-day'
 
-function TransactionRow({ transaction }: { transaction: TransactionItem }) {
+function TransactionRow({
+  transaction,
+  index,
+}: {
+  transaction: TransactionItem
+  /** Posição na lista inteira (não no dia): a cascata atravessa os grupos. */
+  index: number
+}) {
   const isWelcome = transaction.kind === 'welcome_credit'
   const incoming = transaction.kind !== 'sent'
   const DirectionIcon = incoming ? ArrowDownLeft : ArrowUpRight
@@ -21,7 +29,11 @@ function TransactionRow({ transaction }: { transaction: TransactionItem }) {
   const value = formatBRL(reaisToCents(transaction.value))
 
   return (
-    <li aria-label={name} className="flex items-center gap-3 py-3">
+    <li
+      aria-label={name}
+      className={cn('flex items-center gap-3 py-3', ENTER_ANIMATION)}
+      style={staggerStyle(index)}
+    >
       <span className="relative shrink-0">
         <Avatar className="size-10">
           <AvatarFallback
@@ -107,6 +119,7 @@ export function TransactionList({
                     <TransactionRow
                       key={transaction.id}
                       transaction={transaction}
+                      index={transactions.indexOf(transaction)}
                     />
                   ))}
                 </ul>

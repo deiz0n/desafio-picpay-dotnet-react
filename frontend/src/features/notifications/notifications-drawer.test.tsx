@@ -56,6 +56,11 @@ describe('NotificationsDrawer', () => {
       name: 'Notificações (1 não lida)',
     })
     expect(bellButton).toBeInTheDocument()
+    // O contador "salta" (zoom-in) ao aparecer, só com motion-safe.
+    expect(within(bellButton).getByText('1')).toHaveClass(
+      'motion-safe:animate-in',
+      'motion-safe:zoom-in-50',
+    )
 
     await user.click(bellButton)
 

@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { ENTER_ANIMATION, staggerStyle } from '@/lib/motion'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/auth-context'
 import { useRecentTransactions, useTransactionsSummary, useWallet } from './api'
@@ -41,22 +43,43 @@ export function DashboardPage() {
   }
 
   // Densidade do ADR 0020: duas colunas no desktop, uma pilha no celular.
+  // Cada bloco entra em cascata (ADR 0021), na ordem de leitura.
   return (
     <div className="grid gap-4">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center">
-        <BalanceCard balance={wallet.data.balance} />
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-stretch">
+        <Stagger index={0}>
+          <BalanceCard balance={wallet.data.balance} />
+        </Stagger>
         {user ? (
-          <Card className="justify-center md:h-full">
-            <CardContent>
-              <QuickActions userType={user.type} />
-            </CardContent>
-          </Card>
+          <Stagger index={1}>
+            <Card className="h-full justify-center">
+              <CardContent>
+                <QuickActions userType={user.type} />
+              </CardContent>
+            </Card>
+          </Stagger>
         ) : null}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-        <SummaryCard summary={summary.data} />
-        <TransactionList transactions={transactions.data} />
+        <Stagger index={2}>
+          <SummaryCard summary={summary.data} />
+        </Stagger>
+        <Stagger index={3}>
+          <TransactionList transactions={transactions.data} />
+        </Stagger>
       </div>
+    </div>
+  )
+}
+
+function Stagger({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <div
+      data-stagger
+      className={ENTER_ANIMATION}
+      style={staggerStyle(index, 80)}
+    >
+      {children}
     </div>
   )
 }

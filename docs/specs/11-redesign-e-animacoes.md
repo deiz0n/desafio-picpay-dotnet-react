@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/11-redesign-e-animacoes` · _PR a preencher_
+- **Branch / PR:** `feat/11-redesign-e-animacoes` · [#14](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/14)
 - **Item do roadmap:** Redesign do shell e do dashboard no padrão fintech + animações nas transições
 - **ADRs:** [0020 — Dashboard denso no desktop e enxuto no celular](../adr/0020-dashboard-denso-no-desktop-e-enxuto-no-celular.md) · [0021 — Animações com `<ViewTransition>` e `tw-animate-css`](../adr/0021-animacoes-com-viewtransition-e-tw-animate-css.md)
 
@@ -106,4 +106,4 @@ Resultado final: 50 arquivos, 310 testes verdes; lint, Prettier, typecheck e bui
 
 ## Histórico
 
-- 2026-11-28: entregue via /goal (_PR a preencher_)
+- 2026-11-28: entregue via /goal ([#14](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/14))

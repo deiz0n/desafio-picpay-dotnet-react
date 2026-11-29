@@ -2,7 +2,7 @@
 
 - **Status:** done
 - **Data:** 2026-11-28
-- **Branch / PR:** `feat/09-notificacoes-com-polling` · PR pendente
+- **Branch / PR:** `feat/09-notificacoes-com-polling` · [#12](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/12)
 - **Item do roadmap:** F8 — Drawer de notificações (polling)
 - **ADRs:** [0008 — SPA e rotas](../adr/0008-spa-react-vite-typescript-com-react-router.md) · [0009 — Identidade visual](../adr/0009-ui-com-tailwind-shadcn-e-identidade-dudupay.md) · [0011 — TanStack Query](../adr/0011-estado-de-servidor-com-tanstack-query.md) · [0013 — Testes do front](../adr/0013-testes-do-front-com-vitest-testing-library-e-msw.md) · [0014 — Notificações persistidas e entregues por polling](../adr/0014-notificacoes-persistidas-com-polling.md) · [0017 — Dinheiro em decimal e centavos](../adr/0017-dinheiro-em-decimal-e-numeric.md)
 
@@ -109,4 +109,4 @@ Nenhuma migration SQL nem alteração de código de produção no backend ou no 
 
 ## Histórico
 
-- 2026-11-28: entregue via `/goal` (PR pendente).
+- 2026-11-28: entregue via `/goal` ([#12](https://github.com/deiz0n/desafio-picpay-dotnet-react/pull/12)).

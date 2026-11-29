@@ -136,6 +136,11 @@ describe('container Docker do front-end (integração real)', () => {
       expect(response.status).toBe(200)
       expect(response.headers.get('content-type')).toMatch(/text\/html/i)
       expect(response.headers.get('cache-control')).toContain('no-cache')
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(response.headers.get('x-frame-options')).toBe('DENY')
+      expect(response.headers.get('referrer-policy')).toBe(
+        'strict-origin-when-cross-origin',
+      )
       const html = await response.text()
       expect(html).toContain('<title>DuduPay</title>')
     }
@@ -152,6 +157,7 @@ describe('container Docker do front-end (integração real)', () => {
     expect(assetResponse.headers.get('cache-control')).toBe(
       'public, max-age=31536000, immutable',
     )
+    expect(assetResponse.headers.get('x-content-type-options')).toBe('nosniff')
     const bundleContent = await assetResponse.text()
     expect(bundleContent).toContain(CUSTOM_API_URL)
 

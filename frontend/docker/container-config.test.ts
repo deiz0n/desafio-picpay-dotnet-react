@@ -59,6 +59,11 @@ describe('configuração do container do front-end', () => {
     expect(content).toMatch(
       /location\s*=\s*\/index\.html\s*\{[\s\S]*Cache-Control\s+"no-cache"/,
     )
+    expect(content).toMatch(/X-Content-Type-Options\s+"nosniff"\s+always;/)
+    expect(content).toMatch(/X-Frame-Options\s+"DENY"\s+always;/)
+    expect(content).toMatch(
+      /Referrer-Policy\s+"strict-origin-when-cross-origin"\s+always;/,
+    )
     expect(content).toMatch(/try_files\s+\$uri\s+\$uri\/\s+\/index\.html;/)
   })
 

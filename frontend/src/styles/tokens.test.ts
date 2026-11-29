@@ -51,6 +51,10 @@ const PARES: readonly Par[] = [
   ['ring', 'background', COMPONENTE],
   ['primary', 'background', COMPONENTE],
   ['primary', 'card', COMPONENTE],
+  // Card de saldo herói (ADR 0020): gradiente de --hero-from a --hero-to, com
+  // texto por cima. O texto precisa passar nas DUAS pontas do gradiente.
+  ['hero-foreground', 'hero-from', TEXTO],
+  ['hero-foreground', 'hero-to', TEXTO],
 ]
 
 function reprovados(tema: Record<string, string>): string[] {

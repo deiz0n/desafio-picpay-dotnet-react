@@ -1,6 +1,6 @@
 # 0009 — UI com Tailwind v4, shadcn/ui e identidade visual DuduPay
 
-- **Status:** accepted
+- **Status:** accepted — regra de densidade ("tom arejado… poucos elementos por tela") superseded by [0020](0020-dashboard-denso-no-desktop-e-enxuto-no-celular.md)
 - **Data:** 2026-11-08
 - **Spec de origem:** —
 - **Substitui:** —

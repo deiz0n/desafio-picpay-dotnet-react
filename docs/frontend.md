@@ -129,7 +129,7 @@ Identidade, paleta e regras de cor: [ADR 0009](adr/0009-ui-com-tailwind-shadcn-e
 
 Valores finais e testados desde a F1: ver [SPEC 01](specs/01-fundacao-frontend.md). O teste `tokens.test.ts` falha se algum par deixar de passar em AA.
 
-Regras: recebido com `+` e ícone; enviado neutro com `−` (não vermelho); vermelho só para erro e ação destrutiva; cor nunca é a única pista; valores com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })` e algarismos tabulares; tom arejado (saldo grande, poucos elementos por tela).
+Regras: recebido com `+` e ícone; enviado neutro com `−` (não vermelho); vermelho só para erro e ação destrutiva; cor nunca é a única pista; valores com `Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })` e algarismos tabulares; densidade responsiva — dashboard em grid no desktop e blocos empilhados no celular, com navegação inferior ([ADR 0020](adr/0020-dashboard-denso-no-desktop-e-enxuto-no-celular.md)); animações com `<ViewTransition>` + `tw-animate-css`, sempre respeitando `prefers-reduced-motion` ([ADR 0021](adr/0021-animacoes-com-viewtransition-e-tw-animate-css.md)).
 
 Acessibilidade mínima de cada fatia: navegação por teclado, foco visível, rótulos em todos os campos, erros ligados ao campo (`aria-describedby`), drawer com foco preso e fechamento por `Esc`, valores monetários legíveis por leitor de tela.
 

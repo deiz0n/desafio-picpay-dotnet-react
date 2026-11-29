@@ -1,8 +1,12 @@
 import { vi } from 'vitest'
 
 // O jsdom não implementa `window.matchMedia`. Este helper simula a preferência
-// de tema do sistema e permite "mudar" a preferência no meio do teste.
-export function mockMatchMedia(prefereEscuro: boolean) {
+// de tema do sistema (e, opcionalmente, a de menos movimento) e permite "mudar"
+// a preferência de tema no meio do teste.
+export function mockMatchMedia(
+  prefereEscuro: boolean,
+  { reduzMovimento = false }: { reduzMovimento?: boolean } = {},
+) {
   let atual = prefereEscuro
   const ouvintes = new Set<(evento: MediaQueryListEvent) => void>()
 
@@ -11,6 +15,8 @@ export function mockMatchMedia(prefereEscuro: boolean) {
     configurable: true,
     value: vi.fn((consulta: string) => ({
       get matches() {
+        if (consulta.includes('prefers-reduced-motion: reduce'))
+          return reduzMovimento
         return consulta.includes('prefers-color-scheme: dark') ? atual : false
       },
       media: consulta,

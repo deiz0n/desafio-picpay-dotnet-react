@@ -30,6 +30,10 @@ const MERCHANT: AuthUser = {
 const NEW_PASSWORD = 'nova-chave-2026'
 const OLD_PASSWORD = 'senha-anterior'
 
+// O shell tem duas navegações (cabeçalho e barra inferior) e o jsdom não
+// aplica media queries: os links existem em dobro, então miramos a principal.
+const principalNav = () => screen.getByRole('navigation', { name: 'Principal' })
+
 function RouteProbe() {
   const { pathname, state } = useLocation()
   return (
@@ -95,7 +99,11 @@ describe('fluxo integrado do perfil', () => {
         }),
       )
       const first = renderAt('/')
-      await user.click(await screen.findByRole('link', { name: 'Perfil' }))
+      await user.click(
+        within(
+          await screen.findByRole('navigation', { name: 'Principal' }),
+        ).getByRole('link', { name: 'Perfil' }),
+      )
       const name = await screen.findByLabelText('Nome completo')
       await user.clear(name)
       await user.type(name, ' Nome atualizado ')
@@ -107,11 +115,17 @@ describe('fluxo integrado do perfil', () => {
         'Dados atualizados com sucesso.',
       )
       expect(
-        within(screen.getByRole('banner')).getByText('Nome atualizado'),
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Abrir menu da conta de Nome atualizado',
+        }),
       ).toBeInTheDocument()
       expect(reads).toBe(1)
-      await user.click(screen.getByRole('link', { name: 'Início' }))
-      await user.click(screen.getByRole('link', { name: 'Perfil' }))
+      await user.click(
+        within(principalNav()).getByRole('link', { name: 'Início' }),
+      )
+      await user.click(
+        within(principalNav()).getByRole('link', { name: 'Perfil' }),
+      )
       expect(await screen.findByLabelText('Nome completo')).toHaveValue(
         'Nome atualizado',
       )
@@ -128,7 +142,9 @@ describe('fluxo integrado do perfil', () => {
       )
       expect(reads).toBe(2)
       expect(
-        within(screen.getByRole('banner')).getByText('Nome atualizado'),
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Abrir menu da conta de Nome atualizado',
+        }),
       ).toBeInTheDocument()
     },
   )
@@ -173,7 +189,10 @@ describe('fluxo integrado do perfil', () => {
     expect(screen.getByLabelText('Senha atual')).toHaveValue('')
     expect(screen.getByLabelText('Nova senha')).toHaveValue('')
     expect(screen.getByLabelText('Confirmar nova senha')).toHaveValue('')
-    await user.click(screen.getByRole('button', { name: 'Sair' }))
+    await user.click(
+      screen.getByRole('button', { name: /^Abrir menu da conta de / }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: 'Sair' }))
     await screen.findByRole('heading', { name: 'Entrar' })
     await user.type(screen.getByLabelText('E-mail'), ANA.email)
     await user.type(screen.getByLabelText('Senha'), OLD_PASSWORD)

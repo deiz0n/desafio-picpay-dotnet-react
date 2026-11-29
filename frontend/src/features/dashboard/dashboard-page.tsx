@@ -1,19 +1,18 @@
-import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { Badge } from '@/components/ui/badge'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { ENTER_ANIMATION, staggerStyle } from '@/lib/motion'
+import { cn } from '@/lib/utils'
+import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/auth-context'
-import { formatMonthYear, formatShortDateTime } from '@/lib/date'
-import { formatBRL, reaisToCents } from '@/lib/money'
 import { useRecentTransactions, useTransactionsSummary, useWallet } from './api'
-
-const money = (value: number) => formatBRL(reaisToCents(value))
+import { BalanceCard } from './balance-card'
+import { DashboardSkeleton } from './dashboard-skeleton'
+import { QuickActions } from './quick-actions'
+import { SummaryCard } from './summary-card'
+import { TransactionList } from './transaction-list'
 
 export function DashboardPage() {
   const { user } = useAuth()
-  const [showBalance, setShowBalance] = useState(true)
   const wallet = useWallet()
   const summary = useTransactionsSummary()
   const transactions = useRecentTransactions()
@@ -41,114 +40,48 @@ export function DashboardPage() {
   }
 
   if (!wallet.data || !summary.data || !transactions.data) {
-    return <p role="status">Carregando dados da conta…</p>
+    return <DashboardSkeleton />
   }
 
+  // Densidade do ADR 0020: duas colunas no desktop, uma pilha no celular.
+  // Cada bloco entra em cascata (ADR 0021), na ordem de leitura.
   return (
     <div className="grid gap-4">
-      <Card>
-        <CardHeader>
-          <h2 className="font-medium">Saldo disponível</h2>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-4">
-          <p className="text-3xl font-semibold tabular-nums">
-            {showBalance ? money(wallet.data.balance) : '••••••'}
-          </p>
-          <Button
-            variant="outline"
-            onClick={() => setShowBalance(!showBalance)}
-          >
-            {showBalance ? 'Ocultar saldo' : 'Mostrar saldo'}
-          </Button>
-          {user?.type === 'common' && (
-            <Button asChild>
-              <Link to="/transferir">Nova transferência</Link>
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <h2 className="font-medium">
-            Resumo de {formatMonthYear(summary.data.month)}
-          </h2>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-6 tabular-nums">
-          <p>
-            Recebido:{' '}
-            <span className="text-success">
-              + {money(summary.data.received)}
-            </span>
-          </p>
-          <p>Enviado: − {money(summary.data.sent)}</p>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <h2 className="font-medium">Últimas movimentações</h2>
-        </CardHeader>
-        <CardContent>
-          {transactions.data.length === 0 ? (
-            <p>Nenhuma movimentação registrada até o momento.</p>
-          ) : (
-            <ul
-              aria-label="Últimas movimentações"
-              className="divide-y divide-border"
-            >
-              {transactions.data.map((transaction) => {
-                const incoming = transaction.kind !== 'sent'
-                const DirectionIcon = incoming ? ArrowDownLeft : ArrowUpRight
-                const name =
-                  transaction.kind === 'welcome_credit'
-                    ? 'Crédito de boas-vindas'
-                    : (transaction.counterparty?.name ?? 'Usuário')
-                const label =
-                  transaction.kind === 'welcome_credit'
-                    ? 'Boas-vindas'
-                    : incoming
-                      ? 'Recebido'
-                      : 'Enviado'
-                return (
-                  <li
-                    key={transaction.id}
-                    aria-label={name}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div>
-                      <p>
-                        <DirectionIcon
-                          aria-hidden="true"
-                          className={
-                            incoming
-                              ? 'mr-2 inline size-4 text-success'
-                              : 'mr-2 inline size-4'
-                          }
-                        />
-                        {name}{' '}
-                        <Badge variant={incoming ? 'success' : 'secondary'}>
-                          {label}
-                        </Badge>
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatShortDateTime(transaction.createdAt)}
-                      </p>
-                    </div>
-                    <span
-                      className={
-                        incoming
-                          ? 'font-medium text-success tabular-nums'
-                          : 'font-medium tabular-nums'
-                      }
-                    >
-                      {incoming ? '+' : '−'} {money(transaction.value)}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-stretch">
+        <Stagger index={0}>
+          <BalanceCard balance={wallet.data.balance} />
+        </Stagger>
+        {user ? (
+          <Stagger index={1}>
+            <Card className="h-full justify-center">
+              <CardContent>
+                <QuickActions userType={user.type} />
+              </CardContent>
+            </Card>
+          </Stagger>
+        ) : null}
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <Stagger index={2}>
+          <SummaryCard summary={summary.data} />
+        </Stagger>
+        <Stagger index={3}>
+          <TransactionList transactions={transactions.data} />
+        </Stagger>
+      </div>
+    </div>
+  )
+}
+
+function Stagger({ index, children }: { index: number; children: ReactNode }) {
+  return (
+    <div
+      data-stagger
+      // h-full: o wrapper não pode encolher o card dentro da célula da grid.
+      className={cn('h-full', ENTER_ANIMATION)}
+      style={staggerStyle(index, 80)}
+    >
+      {children}
     </div>
   )
 }

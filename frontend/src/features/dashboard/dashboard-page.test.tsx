@@ -8,6 +8,7 @@ import { getApiBaseUrl } from '@/shared/api/http-client'
 import { createAppQueryClient } from '@/shared/api/query-client'
 import { setToken } from '@/shared/api/token-storage'
 import { mswServer } from '@/test/msw'
+import { NotificationsDrawer } from '@/features/notifications/notifications-drawer'
 import { DashboardPage } from './dashboard-page'
 
 const API_URL = getApiBaseUrl()
@@ -87,13 +88,57 @@ describe('DashboardPage', () => {
     expect(
       await screen.findByText('R$ 1.500,00', { normalizer }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/novembro de 2026/i)).toBeInTheDocument()
-    expect(screen.getByText('+ R$ 320,00', { normalizer })).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: /novembro de 2026/i })
     expect(
-      screen.getAllByText('− R$ 35,90', { normalizer }).length,
-    ).toBeGreaterThanOrEqual(1)
+      within(summary).getByText('+ R$ 320,00', { normalizer }),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).getByText('− R$ 35,90', { normalizer }),
+    ).toBeInTheDocument()
+    expect(within(summary).getByText('Saldo do mês')).toBeInTheDocument()
+    expect(
+      within(summary).getByText('+ R$ 284,10', { normalizer }),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).getByRole('img', {
+        name: 'Recebido 90% e enviado 10% da movimentação do mês',
+      }),
+    ).toBeInTheDocument()
 
-    const list = screen.getByRole('list', { name: 'Últimas movimentações' })
+    const list = screen.getByRole('region', { name: 'Últimas movimentações' })
+    // Um cabeçalho por dia (o texto exato depende do fuso: provado em group-by-day.test).
+    expect(within(list).getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(within(list).getAllByRole('list')).toHaveLength(3)
+
+    // Entrada em cascata (ADR 0021): cada bloco anima com motion-safe e entra
+    // um pouco depois do anterior.
+    // O card de saldo ocupa a célula inteira: mesma altura que as ações rápidas.
+    expect(
+      screen.getByRole('region', { name: 'Saldo disponível' }),
+    ).toHaveClass('h-full')
+
+    const blocks = [
+      screen.getByRole('region', { name: 'Saldo disponível' }),
+      screen.getByRole('navigation', { name: 'Ações rápidas' }),
+      summary,
+      list,
+    ].map((element) => element.closest('[data-stagger]'))
+    const delays = blocks.map((block) => {
+      expect(block).toHaveClass('motion-safe:animate-in')
+      return Number.parseInt((block as HTMLElement).style.animationDelay, 10)
+    })
+    expect(delays).toEqual([...delays].sort((a, b) => a - b))
+    expect(new Set(delays).size).toBe(delays.length)
+
+    const rows = within(list).getAllByRole('listitem')
+    for (const row of rows) {
+      expect(row).toHaveClass('motion-safe:animate-in')
+    }
+    expect(rows.map((row) => row.style.animationDelay)).toEqual([
+      '0ms',
+      '60ms',
+      '120ms',
+    ])
 
     const receivedItem = within(list).getByRole('listitem', {
       name: /Carla Dias/,
@@ -124,9 +169,16 @@ describe('DashboardPage', () => {
       within(welcomeItem).getByText('+ R$ 1.000,00', { normalizer }),
     ).toBeInTheDocument()
 
+    const actions = screen.getByRole('navigation', { name: 'Ações rápidas' })
     expect(
-      screen.getByRole('link', { name: 'Nova transferência' }),
+      within(actions).getByRole('link', { name: 'Transferir' }),
     ).toHaveAttribute('href', '/transferir')
+    expect(
+      within(actions).getByRole('link', { name: 'Perfil' }),
+    ).toHaveAttribute('href', '/perfil')
+    expect(
+      within(actions).getByRole('button', { name: 'Notificações' }),
+    ).toBeInTheDocument()
   })
 
   it('permite ocultar e revelar o saldo pelo botão acessível e esconde o atalho Transferir para lojistas', async () => {
@@ -148,17 +200,69 @@ describe('DashboardPage', () => {
     expect(
       await screen.findByText('R$ 3.500,00', { normalizer }),
     ).toBeInTheDocument()
+    const actions = screen.getByRole('navigation', { name: 'Ações rápidas' })
     expect(
-      screen.queryByRole('link', { name: 'Nova transferência' }),
+      within(actions).queryByRole('link', { name: 'Transferir' }),
     ).not.toBeInTheDocument()
+    expect(
+      within(actions).getByRole('link', { name: 'Perfil' }),
+    ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Ocultar saldo' }))
+    const balanceCard = screen.getByRole('region', { name: 'Saldo disponível' })
+    await user.click(
+      within(balanceCard).getByRole('button', { name: 'Ocultar saldo' }),
+    )
     expect(
       screen.queryByText('R$ 3.500,00', { normalizer }),
     ).not.toBeInTheDocument()
+    expect(within(balanceCard).getByText('••••••')).toBeInTheDocument()
+    expect(within(balanceCard).getByText('Saldo oculto')).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', {
+        name: 'Recebido 100% e enviado 0% da movimentação do mês',
+      }),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Mostrar saldo' }))
     expect(screen.getByText('R$ 3.500,00', { normalizer })).toBeInTheDocument()
+  })
+
+  it('a ação rápida Notificações abre o drawer de notificações', async () => {
+    const user = userEvent.setup()
+    setToken('mock-token-1')
+    mswServer.use(
+      http.get(`${API_URL}/users/me`, () => HttpResponse.json(ANA_USER)),
+      http.get(`${API_URL}/wallets/me`, () =>
+        HttpResponse.json({ userId: 1, balance: 10.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me/summary`, () =>
+        HttpResponse.json({ month: '2026-11', sent: 0.0, received: 0.0 }),
+      ),
+      http.get(`${API_URL}/transactions/me`, () => HttpResponse.json([])),
+      http.get(`${API_URL}/notifications`, () => HttpResponse.json([])),
+    )
+    const queryClient = createAppQueryClient({ retry: false })
+    render(
+      <AppProviders queryClient={queryClient}>
+        <MemoryRouter>
+          <NotificationsDrawer />
+          <DashboardPage />
+        </MemoryRouter>
+      </AppProviders>,
+    )
+
+    const actions = await screen.findByRole('navigation', {
+      name: 'Ações rápidas',
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(
+      within(actions).getByRole('button', { name: 'Notificações' }),
+    )
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Notificações' }),
+    ).toBeInTheDocument()
   })
 
   it('exibe estado de carregando e estado vazio quando não há movimentações', async () => {
@@ -177,12 +281,26 @@ describe('DashboardPage', () => {
 
     renderDashboard()
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Carregando dados da conta…',
-    )
+    const loading = screen.getByRole('status')
+    expect(loading).toHaveTextContent('Carregando dados da conta…')
+    // Skeletons no formato dos cards (decorativos: aria-hidden).
+    expect(
+      loading.querySelectorAll('[data-slot="skeleton"]').length,
+    ).toBeGreaterThanOrEqual(3)
 
     expect(
       await screen.findByText('Nenhuma movimentação registrada até o momento.'),
+    ).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: /novembro de 2026/i })
+    expect(
+      within(summary).getByText('Sem movimentação neste mês.'),
+    ).toBeInTheDocument()
+    expect(
+      within(summary).queryByRole('img', { name: /da movimentação do mês/ }),
+    ).not.toBeInTheDocument()
+    expect(within(summary).getByText('Saldo do mês')).toBeInTheDocument()
+    expect(
+      within(summary).getByText('R$ 0,00', { normalizer }),
     ).toBeInTheDocument()
   })
 

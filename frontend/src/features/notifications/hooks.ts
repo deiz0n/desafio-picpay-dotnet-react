@@ -87,9 +87,16 @@ export function useNotifications() {
     }
   }
 
+  const items = query.data ?? []
+  const hasCachedData = query.data !== undefined
+
   return {
-    query,
-    unreadCount: query.data?.filter((item) => !item.read).length ?? 0,
+    items,
+    unreadCount: items.filter((item) => !item.read).length,
+    isInitialLoading: query.isLoading && !hasCachedData,
+    isInitialError: query.isError && !hasCachedData,
+    isRefreshError: query.isError && hasCachedData,
+    refetch: () => query.refetch(),
     isMarking,
     readError: belongsToSession ? readMutation.error : null,
     clearReadError: readMutation.reset,

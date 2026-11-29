@@ -32,17 +32,18 @@ function resolveReadErrorMessage(error: unknown): string {
 export function NotificationsDrawer() {
   const [open, setOpen] = useState(false)
   const {
-    query,
+    items,
     unreadCount,
+    isInitialLoading,
+    isInitialError,
+    isRefreshError,
+    refetch,
     isMarking,
     readError,
     clearReadError,
     markRead,
     markAllRead,
   } = useNotifications()
-
-  const items = query.data ?? []
-  const hasCachedData = query.data !== undefined
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
@@ -128,7 +129,7 @@ export function NotificationsDrawer() {
             </div>
           ) : null}
 
-          {query.isError && hasCachedData ? (
+          {isRefreshError ? (
             <div
               role="alert"
               className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
@@ -139,7 +140,7 @@ export function NotificationsDrawer() {
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  void query.refetch()
+                  void refetch()
                 }}
               >
                 Tentar novamente
@@ -148,14 +149,14 @@ export function NotificationsDrawer() {
           ) : null}
 
           <div className="flex-1 overflow-y-auto px-4 py-3">
-            {query.isLoading && !hasCachedData ? (
+            {isInitialLoading ? (
               <p
                 role="status"
                 className="py-8 text-center text-sm text-muted-foreground"
               >
                 Carregando notificações…
               </p>
-            ) : query.isError && !hasCachedData ? (
+            ) : isInitialError ? (
               <div
                 role="alert"
                 className="space-y-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-center"
@@ -168,7 +169,7 @@ export function NotificationsDrawer() {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    void query.refetch()
+                    void refetch()
                   }}
                 >
                   Tentar novamente
@@ -185,6 +186,8 @@ export function NotificationsDrawer() {
               >
                 {items.map((item) => {
                   const titleId = `notif-title-${item.id}`
+                  const formattedValue = formatBRL(reaisToCents(item.value))
+                  const accessibleValue = formattedValue.replace(/\u00a0/g, ' ')
                   return (
                     <li
                       key={item.id}
@@ -221,7 +224,7 @@ export function NotificationsDrawer() {
                         </div>
 
                         <span className="shrink-0 text-sm font-semibold text-success tabular-nums">
-                          + {formatBRL(reaisToCents(item.value))}
+                          + {formattedValue}
                         </span>
                       </div>
 
@@ -231,6 +234,7 @@ export function NotificationsDrawer() {
                             type="button"
                             variant="outline"
                             size="sm"
+                            aria-label={`Marcar notificação de ${item.from.name} (${accessibleValue}) como lida`}
                             disabled={isMarking}
                             onClick={() => {
                               clearReadError()

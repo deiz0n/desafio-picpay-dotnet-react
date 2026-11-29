@@ -49,13 +49,13 @@ function Probe() {
     <div>
       <span data-testid="account">{auth.user?.id ?? 'nenhum'}</span>
       <span data-testid="auth-status">{auth.status}</span>
-      <span data-testid="items">
-        {JSON.stringify(notifications.query.data ?? [])}
-      </span>
+      <span data-testid="items">{JSON.stringify(notifications.items)}</span>
       <span data-testid="unread">{notifications.unreadCount}</span>
       <span data-testid="completed-reads">{completedReads}</span>
       <span data-testid="query-error">
-        {notifications.query.isError ? 'erro' : ''}
+        {notifications.isInitialError || notifications.isRefreshError
+          ? 'erro'
+          : ''}
       </span>
       <span data-testid="read-error">
         {notifications.readError?.message ?? ''}
@@ -84,7 +84,7 @@ function Probe() {
       </button>
       <button
         onClick={() => {
-          void notifications.query.refetch()
+          void notifications.refetch()
         }}
       >
         Atualizar

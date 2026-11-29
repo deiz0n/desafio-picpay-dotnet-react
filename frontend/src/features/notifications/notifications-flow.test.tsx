@@ -143,10 +143,11 @@ describe('fluxo integrado de notificações no cabeçalho', () => {
     })
     await user.click(bell)
 
-    const individualButtons = await screen.findAllByRole('button', {
-      name: 'Marcar como lida',
-    })
-    await user.click(individualButtons[0]!)
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Marcar notificação de Bruno Lima (R$ 10,00) como lida',
+      }),
+    )
 
     expect(await screen.findByText('1 não lida')).toBeInTheDocument()
 
@@ -186,7 +187,7 @@ describe('fluxo integrado de notificações no cabeçalho', () => {
     await user.click(bellBefore404)
     await user.click(
       await screen.findByRole('button', {
-        name: 'Marcar como lida',
+        name: 'Marcar notificação de Bruno Lima (R$ 50,00) como lida',
       }),
     )
     expect(await screen.findByRole('alert')).toHaveTextContent(

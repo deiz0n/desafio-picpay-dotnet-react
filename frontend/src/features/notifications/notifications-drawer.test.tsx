@@ -72,7 +72,9 @@ describe('NotificationsDrawer', () => {
       within(unreadItem).getByText('+ R$ 50,00', { normalizer }),
     ).toBeInTheDocument()
     expect(
-      within(unreadItem).getByRole('button', { name: /Marcar como lida/i }),
+      within(unreadItem).getByRole('button', {
+        name: 'Marcar notificação de Bruno Lima (R$ 50,00) como lida',
+      }),
     ).toBeInTheDocument()
 
     const readItem = within(list).getByRole('listitem', {
@@ -83,7 +85,9 @@ describe('NotificationsDrawer', () => {
       within(readItem).getByText('+ R$ 20,00', { normalizer }),
     ).toBeInTheDocument()
     expect(
-      within(readItem).queryByRole('button', { name: /Marcar como lida/i }),
+      within(readItem).queryByRole('button', {
+        name: /Marcar notificação .* como lida/i,
+      }),
     ).not.toBeInTheDocument()
   })
 
@@ -134,7 +138,9 @@ describe('NotificationsDrawer', () => {
     })
 
     await user.click(
-      within(brunoItem).getByRole('button', { name: /Marcar como lida/i }),
+      within(dialog).getByRole('button', {
+        name: 'Marcar notificação de Bruno Lima (R$ 50,00) como lida',
+      }),
     )
 
     expect(markAllButton).toBeDisabled()
@@ -283,7 +289,11 @@ describe('NotificationsDrawer', () => {
     })
     await user.click(bell)
 
-    await user.click(screen.getByRole('button', { name: /Marcar como lida/i }))
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Marcar notificação de Bruno Lima (R$ 50,00) como lida',
+      }),
+    )
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(/não está mais disponível/i)
@@ -342,7 +352,11 @@ describe('NotificationsDrawer', () => {
     })
     await user.click(bell)
 
-    await user.click(screen.getByRole('button', { name: /Marcar como lida/i }))
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Marcar notificação de Bruno Lima (R$ 50,00) como lida',
+      }),
+    )
 
     const mutationAlert = await screen.findByRole('alert')
     expect(mutationAlert).toHaveTextContent('Serviço indisponível no momento.')

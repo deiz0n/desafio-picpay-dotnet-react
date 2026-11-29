@@ -12,6 +12,9 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-brand: var(--brand);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-hero-foreground: var(--hero-foreground);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -50,6 +53,8 @@
  * --destructive erro: texto/ícone, ou fundo sólido com --destructive-foreground
  * --input      borda de campos (componente de interface: mínimo 3:1)
  * --border     decorativo (divisórias, cards): fora da exigência de contraste
+ * --hero-*     card de saldo (ADR 0020): gradiente --hero-from → --hero-to com
+ *              --hero-foreground por cima; o texto passa nas duas pontas
  */
 :root {
   --radius: 0.625rem;
@@ -75,6 +80,9 @@
   --border: #e4e4e7;
   --input: #8b8b95;
   --ring: #7c3aed;
+  --hero-from: #6d28d9;
+  --hero-to: #4c1d95;
+  --hero-foreground: #ffffff;
 }
 
 .dark {
@@ -100,6 +108,9 @@
   --border: #27303c;
   --input: #71717a;
   --ring: #a78bfa;
+  --hero-from: #5b21b6;
+  --hero-to: #2e1065;
+  --hero-foreground: #ffffff;
 }
 
 @layer base {
@@ -111,5 +122,26 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/*
+ * Menos movimento (ADR 0021). O React não desliga animações sozinho: quem pede
+ * prefers-reduced-motion não vê a transição de rota (View Transitions) e as
+ * animações/transições CSS dos componentes terminam na hora.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
